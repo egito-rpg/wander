@@ -14,7 +14,7 @@
 import { BACKUP_FOLDER, backupName, backupsToTrash, keepCount, needsBackup } from './backup.ts';
 import { ID_TABS, planIds, type Cell } from './ids.ts';
 
-const EDITOR_URL = 'https://roger-egito.github.io/wander/editor';
+const EDITOR_URL = 'https://egito-rpg.github.io/wander/editor';
 const LAST_BACKUP = 'lastBackup';
 
 type Spreadsheet = GoogleAppsScript.Spreadsheet.Spreadsheet;

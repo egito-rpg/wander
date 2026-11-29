@@ -38,7 +38,7 @@ const spaFallback = (): Plugin => ({
 });
 
 export default defineConfig(({ command, isPreview }) => ({
-  // The site lives at roger-egito.github.io/<repository>/. The deploy workflow passes the
+  // The site lives at egito-rpg.github.io/<repository>/. The deploy workflow passes the
   // repository's exact name, since that part of the URL is case-sensitive. `vite preview`
   // serves the build, so it needs the same path (it runs as "serve", hence isPreview).
   base: command === 'build' || isPreview ? (process.env.BASE_PATH ?? '/wander/') : '/',

@@ -1,5 +1,5 @@
 # Every push to main: the same checks, then the app is built and published to GitHub
-# Pages at roger-egito.github.io/<repository>/. The Publish workflow also runs it after
+# Pages at egito-rpg.github.io/<repository>/. The Publish workflow also runs it after
 # committing a new content snapshot.
 name: Deploy
 
