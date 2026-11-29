@@ -4,12 +4,13 @@
  * references dropdowns (with type-ahead when there are many options), tags chips,
  * subtables a list of child rows, modifiers a list of stat changes.
  */
-import { memo, useId } from 'react';
+import { Fragment, memo, useId } from 'react';
 import { englishKey, type Field, type Tables } from '@wander/content';
 import { useLanguage } from '@wander/ui';
 import type { ChildRow, Children } from '../adapters/sheets/adapter.ts';
 import type { CellValue } from '../adapters/sheets/transport.ts';
 import { columnsOf, nextChildId } from './draft.ts';
+import { nextGroup, requirementGroups } from './groups.ts';
 import { groupRuns, optionsFor, type Option } from './options.ts';
 import styles from './editor.module.css';
 
@@ -152,10 +153,13 @@ function TagsInput({ id, value, options, onChange }: { id: string; value: string
 
 /* --- child rows ------------------------------------------------------------------ */
 
-/** A new child row: a level gets its next ID, a requirement starts in group 1. */
-function newChild(field: Extract<Field, { type: 'subtable' }>, parentId: string, siblings: ChildRow[]): ChildRow {
+/**
+ * A new child row: a level gets its next ID, a requirement a group of its own ("and")
+ * unless it's added to an existing group as an alternative.
+ */
+function newChild(field: Extract<Field, { type: 'subtable' }>, parentId: string, siblings: ChildRow[], group = nextGroup(siblings)): ChildRow {
   const row: ChildRow = Object.fromEntries(columnsOf(field.fields).map((c) => [c, '']));
-  if ('group' in row) row.group = 1;
+  if ('group' in row) row.group = group;
   if (field.childIds) {
     row.id = nextChildId(parentId, siblings);
     const nested: Children = {};
@@ -186,37 +190,84 @@ export function ChildrenEditor({ fields, parentId, children, onChange, tables, p
         if (field.type !== 'subtable') return null;
         const rows = children[field.key] ?? [];
         const set = (next: ChildRow[]) => onChange({ ...children, [field.key]: next });
-        const update = (i: number, row: ChildRow) => set(rows.map((r, j) => (j === i ? row : r)));
+        const view = (i: number) => (
+          <ChildRowView
+            key={String(rows[i].id ?? i)}
+            field={field}
+            row={rows[i]}
+            tables={tables}
+            onChange={(row) => set(rows.map((r, j) => (j === i ? row : r)))}
+            onRemove={() => set(rows.filter((_, j) => j !== i))}
+          />
+        );
+        const grouped = field.fields.some((f) => f.key === 'group');
         return (
           <fieldset key={field.key} className={styles.subtable}>
             <legend className={styles.legend}>{field.label[language]}</legend>
-            {rows.map((row, i) => (
-              <div key={String(row.id ?? i)} className={styles.childRow}>
-                {row.id && <span className={styles.childId}>{String(row.id)}</span>}
-                <div className={styles.childFields}>
-                  {field.fields.filter((f) => f.type !== 'subtable' && f.type !== 'modifiers').map((f) => (
-                    <div key={f.key} className={f.type === 'richtext' ? styles.childWide : undefined}>
-                      <FieldInput compact field={f} value={(row[f.key] as CellValue) ?? ''} tables={tables} onChange={(v) => update(i, { ...row, [f.key]: v })} />
-                      {f.translatable && (
-                        <EnglishInput field={f} value={(row[englishKey(f)] as CellValue) ?? ''} auto="" onChange={(v) => update(i, { ...row, [englishKey(f)]: v })} />
-                      )}
+            {grouped ? (
+              <>
+                {requirementGroups(rows).map(({ group, indices }, g) => (
+                  <Fragment key={group}>
+                    {g > 0 && <span className={styles.joiner}>{t('editor.and')}</span>}
+                    <div className={styles.requirementGroup}>
+                      {indices.length > 1 && <span className={styles.groupHint}>{t('editor.anyOf')}</span>}
+                      {indices.map((i, k) => (
+                        <Fragment key={i}>
+                          {k > 0 && <span className={styles.joiner}>{t('card.or')}</span>}
+                          {view(i)}
+                        </Fragment>
+                      ))}
+                      <button type="button" className={styles.add} onClick={() => set([...rows, newChild(field, parentId, rows, group)])}>+ {t('editor.addAlternative')}</button>
                     </div>
-                  ))}
-                </div>
-                {field.childIds && row.children && (
-                  <div className={styles.nested}>
-                    <ChildrenEditor fields={field.fields} parentId={String(row.id)} children={row.children} tables={tables} onChange={(nested) => update(i, { ...row, children: nested })} />
-                  </div>
-                )}
-                <button type="button" className={styles.remove} onClick={() => set(rows.filter((_, j) => j !== i))}>{t('editor.removeRow')}</button>
-              </div>
-            ))}
-            <button type="button" className={styles.add} onClick={() => set([...rows, newChild(field, parentId, rows)])}>+ {t('editor.addRow')}</button>
+                  </Fragment>
+                ))}
+                <button type="button" className={styles.add} onClick={() => set([...rows, newChild(field, parentId, rows)])}>
+                  + {rows.length > 0 ? t('editor.addRequirement') : t('editor.addRow')}
+                </button>
+              </>
+            ) : (
+              <>
+                {rows.map((_, i) => view(i))}
+                <button type="button" className={styles.add} onClick={() => set([...rows, newChild(field, parentId, rows)])}>+ {t('editor.addRow')}</button>
+              </>
+            )}
             {problems?.filter((p) => field.fields.some((f) => p.startsWith(f.key))).map((p) => <p key={p} className={styles.problem}>{p}</p>)}
           </fieldset>
         );
       })}
     </>
+  );
+}
+
+/** One child row's inputs, its own child rows, and its Remove button. The group number is never an input: the boxes show it. */
+function ChildRowView({ field, row, tables, onChange, onRemove }: {
+  field: Extract<Field, { type: 'subtable' }>;
+  row: ChildRow;
+  tables: Tables;
+  onChange: (row: ChildRow) => void;
+  onRemove: () => void;
+}) {
+  const { t } = useLanguage();
+  return (
+    <div className={styles.childRow}>
+      {row.id && <span className={styles.childId}>{String(row.id)}</span>}
+      <div className={styles.childFields}>
+        {field.fields.filter((f) => f.type !== 'subtable' && f.type !== 'modifiers' && f.key !== 'group').map((f) => (
+          <div key={f.key} className={f.type === 'richtext' ? styles.childWide : undefined}>
+            <FieldInput compact field={f} value={(row[f.key] as CellValue) ?? ''} tables={tables} onChange={(v) => onChange({ ...row, [f.key]: v })} />
+            {f.translatable && (
+              <EnglishInput field={f} value={(row[englishKey(f)] as CellValue) ?? ''} auto="" onChange={(v) => onChange({ ...row, [englishKey(f)]: v })} />
+            )}
+          </div>
+        ))}
+      </div>
+      {field.childIds && row.children && (
+        <div className={styles.nested}>
+          <ChildrenEditor fields={field.fields} parentId={String(row.id)} children={row.children} tables={tables} onChange={(nested) => onChange({ ...row, children: nested })} />
+        </div>
+      )}
+      <button type="button" className={styles.remove} onClick={onRemove}>{t('editor.removeRow')}</button>
+    </div>
   );
 }
 

@@ -463,6 +463,27 @@
   border-radius: 8px;
 }
 
+/* Requirement groups: every box is needed, any one row inside a box is enough. */
+.requirementGroup {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  border: 1px dashed var(--color-border);
+  border-radius: 10px;
+}
+
+.groupHint,
+.joiner {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+.joiner {
+  justify-self: center;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
 .childId {
   font-size: 0.8rem;
   color: var(--color-muted);
