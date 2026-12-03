@@ -10,3 +10,4 @@ export * from './entity.ts';
 export * from './visibility.ts';
 export * from './versions.ts';
 export * from './rows.ts';
+export * from './lookups.ts';

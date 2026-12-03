@@ -153,5 +153,22 @@
   "editor.viewCards": "Cartas",
   "editor.viewGraph": "Grafo",
   "editor.allNotes": "Notas do designer em todas as cartas",
-  "editor.edit": "Editar"
+  "editor.edit": "Editar",
+  "editor.lists": "Listas",
+  "lists.hint": "Os nomes que habilidades e traços escolhem. Renomear ou excluir um nome muda também as linhas que o usam.",
+  "lists.uses": "Usado em {count} linhas",
+  "lists.uses_one": "Usado em {count} linha",
+  "lists.unused": "Nenhuma linha usa este nome.",
+  "lists.delete": "Excluir",
+  "lists.create": "Criar",
+  "lists.confirmDelete": "Excluir \"{name}\" de {list}?",
+  "lists.deleteUses": "{count} linhas perdem o nome (um campo de escolha única fica vazio):",
+  "lists.deleteUses_one": "{count} linha perde o nome (um campo de escolha única fica vazio):",
+  "lists.renameNote": "Renomear muda também {count} linhas que usam este nome.",
+  "lists.renameNote_one": "Renomear muda também {count} linha que usa este nome.",
+  "lists.required": "{field} é obrigatório.",
+  "lists.duplicate": "Esse nome já existe na lista.",
+  "lists.number": "{field} precisa ser um número inteiro.",
+  "lists.createNew": "Criar {list}…",
+  "lists.createNewTag": "Criar nova…"
 }

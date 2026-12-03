@@ -995,3 +995,91 @@
 .cardsView .filters {
   grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
 }
+
+/* The Lists screen: names skills and traits pick from. */
+.lists {
+  display: grid;
+  gap: 12px;
+  max-width: 900px;
+}
+
+.lookupRows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.lookupRow {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--color-raised);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.lookupName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lookupUses {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+.lookupForm {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--color-accent);
+  border-radius: 10px;
+}
+
+/* A new name typed where the dropdown was. */
+.quickCreate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.quickCreate .input {
+  flex: 1 1 140px;
+  width: auto;
+}
+
+.quickCreate .problem {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* Which list: wraps on a phone instead of squeezing four long names into one bar. */
+.listPicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.listPicker button {
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  color: var(--color-txt);
+  background: var(--color-raised);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.listPicker button[aria-pressed='true'] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+}

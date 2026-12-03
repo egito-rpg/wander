@@ -14,7 +14,10 @@
  *   - Values go in as typed values (stringValue, numberValue), never parsed, so text that
  *     starts with "=" stays text.
  */
-import { CONTENT_TYPES, englishKey, rowsFromValues, TABS, type ContentType, type Field, type LiveStatus, type Row, type TabName, type Tables } from '@wander/content';
+import {
+  CONTENT_TYPES, englishKey, lookupUses, planLookupChange, rowsFromValues, TABS,
+  type ContentType, type Field, type LiveStatus, type LookupTab, type Row, type TabName, type Tables,
+} from '@wander/content';
 import { cellData, type CellInput, type CellValue, type Request, type SheetInfo, type SheetsTransport } from './transport.ts';
 
 /** A row as the Editor hands it over: column → value. Missing columns are left as they are. */
@@ -294,6 +297,68 @@ export class SheetsAdapter {
     await this.transport.batchUpdate(requests);
   }
 
+  /* --- lists of names (Categories, TraitTiers, CastTimes, CostScales) ------------- */
+
+  /** The tabs a list change touches: the list, Translations, and every tab whose rows use its names. */
+  private listGrids(tab: LookupTab) {
+    return this.grids([...new Set<TabName>([tab, 'Translations', ...lookupUses(tab).map((u) => u.tab)])]);
+  }
+
+  /** A new name in a list, with the Translations row for its automatic English. */
+  async createLookup(tab: LookupTab, values: RowValues) {
+    const grids = await this.grids([tab, 'Translations']);
+    const grid = grids.get(tab)!;
+    const name = String(values.name ?? '').trim();
+    if (!name) throw new Error(`a new ${tab} row needs a name`);
+    if (SheetsAdapter.find(grid, 'name', name).length) throw new Error(`${tab} already has ${name}`);
+    const translations = grids.get('Translations')!;
+    const requests = SheetsAdapter.append(grid, [{ ...values, name }]);
+    const a1 = translations.sheet.table!.range.endRowIndex + 1;
+    const manualFrom = String(values.name_en ?? '').trim() ? name : '';
+    requests.push(...SheetsAdapter.append(translations, [{ table: tab, id: name, field: 'name', auto_en: { formula: translateFormula(tab, 'name', a1, grids) }, manual_from: manualFrom }]));
+    await this.transport.batchUpdate(requests);
+  }
+
+  /**
+   * Changes a list row, found by the name it had. A new name is written into every row
+   * that used the old one (planLookupChange) and into the name's Translations rows, in
+   * the same write, so nothing is left pointing at a name that's gone.
+   */
+  async updateLookup(tab: LookupTab, original: string, values: RowValues) {
+    const grids = await this.listGrids(tab);
+    const grid = grids.get(tab)!;
+    const [row] = SheetsAdapter.find(grid, 'name', original);
+    if (row === undefined) throw new Error(`${tab} has no row ${original}`);
+    const name = 'name' in values ? String(values.name ?? '').trim() : original;
+    if (!name) throw new Error(`${tab} rows need a name`);
+    const requests = SheetsAdapter.cells(grid, row + 1, { ...values, name });
+    const plan = planLookupChange(rowsOf(grids), tab, original, name);
+    const translations = grids.get('Translations')!;
+    if (name !== original) for (const edit of plan.edits) requests.push(...SheetsAdapter.cells(grids.get(edit.tab)!, edit.index + 1, { [edit.column]: edit.value }));
+    for (const i of plan.translations) {
+      const cells: Record<string, CellInput> = { id: name };
+      if ('name_en' in values) cells.manual_from = String(values.name_en ?? '').trim() ? name : '';
+      requests.push(...SheetsAdapter.cells(translations, i + 1, cells));
+    }
+    await this.transport.batchUpdate(requests);
+  }
+
+  /**
+   * Removes a name from a list: rows using it drop it (a one-name column is emptied),
+   * and its Translations rows go with it. The Editor confirms first, listing those rows.
+   */
+  async deleteLookup(tab: LookupTab, name: string) {
+    const grids = await this.listGrids(tab);
+    const grid = grids.get(tab)!;
+    const rows = SheetsAdapter.find(grid, 'name', name);
+    if (!rows.length) throw new Error(`${tab} has no row ${name}`);
+    const plan = planLookupChange(rowsOf(grids), tab, name, null);
+    // Cell changes first: they address rows of other tabs, which the removals don't move.
+    const requests = plan.edits.flatMap((edit) => SheetsAdapter.cells(grids.get(edit.tab)!, edit.index + 1, { [edit.column]: edit.value }));
+    requests.push(...SheetsAdapter.remove(grid, rows), ...SheetsAdapter.remove(grids.get('Translations')!, plan.translations));
+    await this.transport.batchUpdate(requests);
+  }
+
   /** "Publicar versão": a row in Releases, which the publish job picks up (Phase 3). */
   async publishRelease(version: string, notes: string) {
     const grids = await this.grids(['Releases']);
@@ -305,6 +370,11 @@ export class SheetsAdapter {
 }
 
 /* --- helpers --------------------------------------------------------------------- */
+
+/** Each grid's rows by header name, blank rows kept, so a row's position is its place in the sheet. */
+function rowsOf(grids: Map<TabName, Grid>): Partial<Record<TabName, Row[]>> {
+  return Object.fromEntries([...grids].map(([tab, grid]) => [tab, grid.rows.map((cells) => Object.fromEntries(grid.header.map((h, i) => [h, cells[i] ?? ''])) as Row)]));
+}
 
 const hasModifiers = (fields: readonly Field[]): boolean => fields.some((f) => f.type === 'modifiers' || (f.type === 'subtable' && hasModifiers(f.fields)));
 

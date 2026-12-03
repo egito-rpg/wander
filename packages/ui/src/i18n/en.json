@@ -153,5 +153,22 @@
   "editor.viewCards": "Cards",
   "editor.viewGraph": "Graph",
   "editor.allNotes": "Designer notes on every card",
-  "editor.edit": "Edit"
+  "editor.edit": "Edit",
+  "editor.lists": "Lists",
+  "lists.hint": "The names skills and traits pick from. Renaming or deleting a name changes the rows using it too.",
+  "lists.uses": "Used in {count} rows",
+  "lists.uses_one": "Used in {count} row",
+  "lists.unused": "No row uses this name.",
+  "lists.delete": "Delete",
+  "lists.create": "Create",
+  "lists.confirmDelete": "Delete \"{name}\" from {list}?",
+  "lists.deleteUses": "{count} rows lose the name (a single-choice field is left empty):",
+  "lists.deleteUses_one": "{count} row loses the name (a single-choice field is left empty):",
+  "lists.renameNote": "Renaming also changes {count} rows using this name.",
+  "lists.renameNote_one": "Renaming also changes {count} row using this name.",
+  "lists.required": "{field} is required.",
+  "lists.duplicate": "That name is already in the list.",
+  "lists.number": "{field} must be a whole number.",
+  "lists.createNew": "Create {list}…",
+  "lists.createNewTag": "Create new…"
 }

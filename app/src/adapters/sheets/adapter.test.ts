@@ -269,3 +269,49 @@ test('publishing a release adds a Releases row', async () => {
   await new SheetsAdapter(sheets).publishRelease('1.1.0', 'Novas condições');
   expect(sheets.rows('Releases')).toEqual([{ version: '1.1.0', notes: 'Novas condições', requested_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) }]);
 });
+
+describe('lists of names', () => {
+  function lists(): Partial<Record<TabName, Row[]>> {
+    const d = data();
+    d.Categories = [{ name: 'Magia', name_en: 'Magic' }, { name: 'Arcano', name_en: '' }];
+    d.TraitTiers = [{ name: 'Ruim', pd: 1 }, { name: 'Bom', pd: -1 }];
+    d.Skills = d.Skills!.map((s, i) => ({ ...s, categories: i === 0 ? 'Magia, Arcano' : 'Arcano' }));
+    d.SkillRequirements = [{ skill_id: 'RAS-02', group: 1, required_categories: 'Magia' }];
+    d.Translations = [...d.Translations!, { table: 'Categories', id: 'Magia', field: 'name', auto_en: 'Magic', manual_from: 'Magia' }];
+    return d;
+  }
+
+  test('a new name joins the list with its Translations row', async () => {
+    const sheets = new FakeSheets(lists());
+    await new SheetsAdapter(sheets).createLookup('Categories', { name: ' Fogo ', name_en: '' });
+    expect(sheets.rows('Categories').at(-1)).toEqual({ name: 'Fogo', name_en: '' });
+    expect(sheets.rows('Translations').at(-1)).toMatchObject({ table: 'Categories', id: 'Fogo', field: 'name', manual_from: '' });
+    await expect(new SheetsAdapter(sheets).createLookup('Categories', { name: 'Fogo' })).rejects.toThrow('already has');
+  });
+
+  test('a rename reaches every skill and requirement using it, and its Translations row, in one write', async () => {
+    const sheets = new FakeSheets(lists());
+    await new SheetsAdapter(sheets).updateLookup('Categories', 'Magia', { name: 'Magias' });
+    expect(sheets.rows('Categories').map((r) => r.name)).toEqual(['Magias', 'Arcano']);
+    expect(sheets.rows('Skills').map((r) => r.categories)).toEqual(['Magias, Arcano', 'Arcano']);
+    expect(sheets.rows('SkillRequirements')[0].required_categories).toBe('Magias');
+    expect(sheets.rows('Translations').at(-1)).toMatchObject({ id: 'Magias', manual_from: 'Magia' });
+    expect(sheets.sent).toHaveLength(1);
+  });
+
+  test('a tier keeps its name and only its PD changes', async () => {
+    const sheets = new FakeSheets(lists());
+    await new SheetsAdapter(sheets).updateLookup('TraitTiers', 'Bom', { pd: -2 });
+    expect(sheets.rows('TraitTiers')).toEqual([{ name: 'Ruim', pd: 1, name_en: '' }, { name: 'Bom', pd: -2, name_en: '' }]);
+    expect(sheets.rows('TraitLevels').map((r) => r.tier)).toEqual(['Ruim', 'Ruim', 'Bom']);
+  });
+
+  test('a delete drops the name from every row using it, and its Translations row', async () => {
+    const sheets = new FakeSheets(lists());
+    await new SheetsAdapter(sheets).deleteLookup('Categories', 'Magia');
+    expect(sheets.rows('Categories').map((r) => r.name)).toEqual(['Arcano']);
+    expect(sheets.rows('Skills').map((r) => r.categories)).toEqual(['Arcano', 'Arcano']);
+    expect(sheets.rows('SkillRequirements')[0].required_categories).toBe('');
+    expect(sheets.rows('Translations').some((r) => r.table === 'Categories')).toBe(false);
+  });
+});

@@ -4,13 +4,14 @@
  * references dropdowns (with type-ahead when there are many options), tags chips,
  * subtables a list of child rows, modifiers a list of stat changes.
  */
-import { Fragment, memo, useId } from 'react';
+import { Fragment, memo, useId, useState } from 'react';
 import { englishKey, type Field, type Tables } from '@wander/content';
 import { useLanguage } from '@wander/ui';
 import type { ChildRow, Children } from '../adapters/sheets/adapter.ts';
 import type { CellValue } from '../adapters/sheets/transport.ts';
 import { columnsOf, nextChildId } from './draft.ts';
 import { nextGroup, requirementGroups } from './groups.ts';
+import { CREATE_NEW, listOf, QuickCreate } from './QuickCreate.tsx';
 import { groupRuns, optionsFor, type Option } from './options.ts';
 import styles from './editor.module.css';
 
@@ -56,6 +57,9 @@ export function FieldInput({ field, value, onChange, tables, problems = [], comp
   const id = useId();
   const label = field.label[language];
   const options = optionsFor(field, tables, language);
+  // Fields picking from a list of names (categories, tiers...) can add a new name in place.
+  const list = field.type === 'enum' || field.type === 'tags' ? listOf(field.options) : undefined;
+  const [creating, setCreating] = useState(false);
   let control;
 
   if (field.type === 'richtext') {
@@ -65,7 +69,7 @@ export function FieldInput({ field, value, onChange, tables, problems = [], comp
   } else if (field.type === 'boolean') {
     control = <input id={id} type="checkbox" className={styles.checkbox} checked={value === true} onChange={(e) => onChange(e.target.checked)} />;
   } else if (field.type === 'tags') {
-    control = <TagsInput id={id} value={text(value)} options={options} onChange={onChange} />;
+    control = <TagsInput id={id} value={text(value)} options={options} onChange={onChange} canCreate={!!list} onCreate={() => setCreating(true)} />;
   } else if (options && options.length > 30) {
     // Many choices (skills, levels): type to filter.
     const list = `${id}-list`;
@@ -79,10 +83,11 @@ export function FieldInput({ field, value, onChange, tables, problems = [], comp
     );
   } else if (options) {
     control = (
-      <select id={id} className={styles.input} value={text(value)} onChange={(e) => onChange(e.target.value)}>
+      <select id={id} className={styles.input} value={text(value)} onChange={(e) => (e.target.value === CREATE_NEW ? setCreating(true) : onChange(e.target.value))}>
         <option value="">{field.required ? t('editor.choose') : '—'}</option>
         <Options options={options} />
         {text(value) && !options.some((o) => o.value === text(value)) && <option value={text(value)}>{text(value)} (?)</option>}
+        {list && <option value={CREATE_NEW}>+ {t('lists.createNew', { list: list.label.singular[language].toLocaleLowerCase(language === 'pt' ? 'pt-BR' : 'en') })}</option>}
       </select>
     );
   } else {
@@ -96,6 +101,18 @@ export function FieldInput({ field, value, onChange, tables, problems = [], comp
         {field.required && <span className={styles.required} aria-hidden> *</span>}
       </label>
       {control}
+      {creating && list && (
+        <QuickCreate
+          tab={list.tab}
+          onCancel={() => setCreating(false)}
+          onCreated={(name) => {
+            setCreating(false);
+            if (field.type !== 'tags') return onChange(name);
+            const tags = text(value).split(',').map((s) => s.trim()).filter(Boolean);
+            onChange([...tags, name].join(', '));
+          }}
+        />
+      )}
       {problems.map((p) => <p key={p} className={styles.problem}>{p}</p>)}
     </div>
   );
@@ -115,7 +132,14 @@ export function EnglishInput({ field, value, auto, onChange }: { field: Field; v
   );
 }
 
-function TagsInput({ id, value, options, onChange }: { id: string; value: string; options: Option[] | null; onChange: (value: CellValue) => void }) {
+function TagsInput({ id, value, options, onChange, canCreate, onCreate }: {
+  id: string;
+  value: string;
+  options: Option[] | null;
+  onChange: (value: CellValue) => void;
+  canCreate?: boolean;
+  onCreate?: () => void;
+}) {
   const { t } = useLanguage();
   const tags = value.split(',').map((s) => s.trim()).filter(Boolean);
   const set = (next: string[]) => onChange(next.join(', '));
@@ -128,9 +152,10 @@ function TagsInput({ id, value, options, onChange }: { id: string; value: string
         </span>
       ))}
       {options ? (
-        <select id={id} className={styles.tagAdd} value="" onChange={(e) => e.target.value && set([...tags, e.target.value])}>
+        <select id={id} className={styles.tagAdd} value="" onChange={(e) => (e.target.value === CREATE_NEW ? onCreate?.() : e.target.value && set([...tags, e.target.value]))}>
           <option value="">+ {t('editor.addRow')}</option>
           <Options options={options.filter((o) => !tags.includes(o.value))} />
+          {canCreate && <option value={CREATE_NEW}>+ {t('lists.createNewTag')}</option>}
         </select>
       ) : (
         <input

@@ -28,6 +28,7 @@ import { ListTools } from './ListTools.tsx';
 import { keywordCandidates } from './keywordCandidates.ts';
 import { PublishButton } from './publish.tsx';
 import { TranslationScreen } from './TranslationScreen.tsx';
+import { ListsScreen } from './ListsScreen.tsx';
 import { ChildrenEditor, EnglishInput, FieldInput } from './fields.tsx';
 import styles from './editor.module.css';
 
@@ -93,7 +94,7 @@ function Workspace({ tables }: { tables: Tables }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'idle' });
   const [pane, setPane] = useState<Pane>('list');
-  const [screen, setScreen] = useState<'type' | 'translations'>('type');
+  const [screen, setScreen] = useState<'type' | 'translations' | 'lists'>('type');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [view, setView] = useState<View>(savedView);
   // The selection and the open designer notes are shared by every view, so switching
@@ -252,6 +253,9 @@ function Workspace({ tables }: { tables: Tables }) {
           <button type="button" role="tab" aria-selected={screen === 'translations'} className={styles.typeTab} onClick={() => leave() && setScreen('translations')}>
             {t('editor.translations')}
           </button>
+          <button type="button" role="tab" aria-selected={screen === 'lists'} className={styles.typeTab} onClick={() => leave() && setScreen('lists')}>
+            {t('editor.lists')}
+          </button>
         </div>
         {screen === 'type' && (
           <div className={styles.viewToggle} role="group" aria-label={t('editor.view')}>
@@ -272,7 +276,7 @@ function Workspace({ tables }: { tables: Tables }) {
       </div>
 
       <Activity mode={cardsMode}><CardsView {...cardProps} /></Activity>
-      {screen === 'translations' ? <TranslationScreen tables={tables} /> : shown === 'graph' ? <GraphView {...cardProps} /> : shown !== 'list' ? null : <>
+      {screen === 'translations' ? <TranslationScreen tables={tables} /> : screen === 'lists' ? <ListsScreen tables={tables} /> : shown === 'graph' ? <GraphView {...cardProps} /> : shown !== 'list' ? null : <>
 
       <nav className={styles.paneTabs} aria-label="panes">
         {(['list', 'edit', 'preview'] as Pane[]).map((p) => (
