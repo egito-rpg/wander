@@ -14,7 +14,7 @@
  * order: status (most private to most public) and the trait tiers (worst to best).
  */
 import { CONTENT_TYPES, STATUS, type ContentType, type Field, type Label, type Row, type Tables } from '@wander/content';
-import { compareTiers, type Language } from '@wander/rules';
+import { compareTiers, signedPd, type Language } from '@wander/rules';
 import { MESSAGES, type MessageKey } from '@wander/ui';
 
 export interface Option {
@@ -41,11 +41,14 @@ function inLanguage(tables: Tables, language: Language, tab: string, row: Row, c
   return text(row[enColumn]).trim() || auto.get(`${tab}|${text(row.id)}|${column}`) || pt;
 }
 
-/** The trait tiers from worst to best (by PD cost), as compareTiers orders them. */
+/** The trait tiers from worst to best (most PD gained first), as compareTiers orders them. */
 const tierOrder = (tables: Tables) =>
-  tables.TraitTiers.map((r) => ({ name: text(r.name).trim(), name_en: text(r.name_en).trim(), pd_cost: typeof r.pd_cost === 'number' ? r.pd_cost : null }))
+  tables.TraitTiers.map((r) => ({ name: text(r.name).trim(), name_en: text(r.name_en).trim(), pd: typeof r.pd === 'number' ? r.pd : null }))
     .filter((t) => t.name)
     .sort(compareTiers);
+
+/** A tier with the PD it gives: "Horroroso (+3)", "Bom (−1)". */
+const withPd = (name: string, pd: number | null) => (pd === null ? name : `${name} (${signedPd(pd)})`);
 
 function compute(field: Field, tables: Tables, language: Language): Option[] | null {
   const fromTab = (tab: keyof Tables, column: string) => {
@@ -59,8 +62,11 @@ function compute(field: Field, tables: Tables, language: Language): Option[] | n
       options.push({ value, label: language === 'en' ? text(r[`${column}_en`]).trim() || value : value });
     }
     if (tab === 'TraitTiers') {
-      const order = tierOrder(tables).map((t) => t.name);
-      return options.sort((a, b) => order.indexOf(a.value) - order.indexOf(b.value));
+      const tiers = tierOrder(tables);
+      const order = tiers.map((t) => t.name);
+      return options
+        .map((o) => ({ ...o, label: withPd(o.label, tiers.find((t) => t.name === o.value)?.pd ?? null) }))
+        .sort((a, b) => order.indexOf(a.value) - order.indexOf(b.value));
     }
     return options.sort(byLabel);
   };
@@ -103,7 +109,7 @@ function compute(field: Field, tables: Tables, language: Language): Option[] | n
         return {
           value: text(r.id),
           label: `${text(r.id)} · ${traitName.get(text(r.trait_id)) ?? ''} ${tierName}`.trim(),
-          group: tier ? { pt: tier.name, en: tier.name_en || tier.name } : { pt: text(r.tier) || '?', en: text(r.tier) || '?' },
+          group: tier ? { pt: withPd(tier.name, tier.pd), en: withPd(tier.name_en || tier.name, tier.pd) } : { pt: text(r.tier) || '?', en: text(r.tier) || '?' },
         };
       });
   }

@@ -13,10 +13,11 @@
  *   - Costs have cost_scale ("per Alvo") and a second cost, cost2_value/cost2_unit.
  *   - TraitLevels rows have their own id (FAC-01.3), so a Modifiers row can point at
  *     one level.
- *   - The PD cost is in TraitTiers, not on each trait's level: a tier always costs the
- *     same (Bom is 1, Mais-que-perfeito is 6), so storing it per level could only let
- *     the two disagree. A trait's levels are ordered by their tier's cost, worst to
- *     best, then by tier name, so no order column is stored either.
+ *   - The PD a tier is worth is in TraitTiers (pd), not on each trait's level: a tier
+ *     is always worth the same, so storing it per level could only let the two
+ *     disagree. pd is what the character gets: a Complicação gives PD (Péssimo is +2),
+ *     a Facilidade costs PD (Bom is -1). A trait's levels go from worst to best (most
+ *     PD to least), then by tier name, so no order column is stored either.
  */
 export const TABS = {
   Disciplines: ['id', 'name', 'name_en', 'color_dark', 'color_light', 'icon', 'description', 'description_en', 'source', 'status'],
@@ -38,7 +39,7 @@ export const TABS = {
   CastTimes: ['name', 'name_en'],
   CostScales: ['name', 'name_en'],
   Categories: ['name', 'name_en'],
-  TraitTiers: ['name', 'name_en', 'pd_cost'],
+  TraitTiers: ['name', 'name_en', 'pd'],
   Releases: ['version', 'notes', 'requested_at'],
   Config: ['key', 'value'],
   Validation: ['problem', 'table', 'id', 'detail'],

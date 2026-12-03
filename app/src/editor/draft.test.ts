@@ -6,7 +6,7 @@ function tables(): Tables {
   const t = emptyTables();
   t.Disciplines.push({ id: 'RAS', name: 'Rascunho', source: 'Wander', status: 'playtest' });
   t.Stats.push({ code: 'ESP' }, { code: 'INF' });
-  t.TraitTiers.push({ name: 'Ruim', pd_cost: -1 }, { name: 'Bom', pd_cost: 1 });
+  t.TraitTiers.push({ name: 'Ruim', pd: 1 }, { name: 'Bom', pd: -1 });
   t.Skills.push({ id: 'RAS-01', name: 'Primeira', discipline_id: 'RAS', level: 1, description: 'Uma descrição.', source: 'Wander', status: 'playtest' });
   t.StatRequirements.push({ skill_id: 'RAS-01', group: 1, stat: 'ESP', value: 5 });
   t.Traits.push({ id: 'FAC-14', name: 'Mau-Cheiro', source: 'Wander', status: 'playtest' });

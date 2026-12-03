@@ -10,7 +10,7 @@
  */
 import type { ReactNode } from 'react';
 import {
-  costsOf, formatCost, formatSkillRequirements, formatStatRequirements, inLanguage, levelGroups, pdCost, skillGroups, statGroups, traitKind,
+  costsOf, formatCost, formatSkillRequirements, formatStatRequirements, inLanguage, levelGroups, levelPd, signedPd, skillGroups, statGroups, traitKind,
   translateName, type Condition, type Discipline, type Keyword, type Modifier, type Skill, type Status, type Trait,
 } from '@wander/rules';
 import { useContent } from '../ContentProvider.tsx';
@@ -173,16 +173,15 @@ export function TraitCard({ trait, notes }: { trait: Trait; notes?: NotesControl
     <Card title={name} status={trait.status} subtitle={<span className={styles.id}>{trait.id}</span>}>
       <ol className={styles.levels}>
         {trait.levels.map((level) => {
-          const cost = pdCost(content, level);
-          const kind = traitKind(cost);
+          const pd = levelPd(content, level);
+          const kind = traitKind(pd);
           const requires = levelGroups(level).map((group) => group.map(levelName).join(` ${t('card.or')} `));
           return (
             <li key={level.id} className={styles.level} data-kind={kind}>
               <div className={styles.levelHead}>
-                <strong>{tierName(level.tier)}</strong>
-                <span className={styles.note}>
-                  {t(`trait.${kind}`)}{cost !== null && cost !== 0 && ` · ${t('trait.pd', { cost: cost > 0 ? `+${cost}` : `−${Math.abs(cost)}` })}`}
-                </span>
+                {/* "Péssimo (+2 PD)": the PD the level gives, negative when it costs. */}
+                <strong>{tierName(level.tier)}{pd !== null && ` (${t('trait.pd', { cost: signedPd(pd) })})`}</strong>
+                <span className={styles.note}>{t(`trait.${kind}`)}</span>
               </div>
               {requires.length > 0 && <div className={styles.requires}>{t('card.requires', { levels: requires.join(', ') })}</div>}
               <p className={styles.description}>

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { emptyTables, STATS, TABS, type Tables, type TabName } from '@wander/content';
-import { costsOf, levelGroups, loadContent, pdCost, positionOf, skillGroups, statGroups, type Content } from './domain.ts';
+import { costsOf, levelGroups, levelPd, loadContent, positionOf, skillGroups, statGroups, type Content } from './domain.ts';
 import { formatCost, formatSkillRequirements, formatStatRequirements } from './format.ts';
 import { checkSkill, planTraitLevel, TRAIT_LIMITS, type Character } from './requirements.ts';
 
@@ -12,7 +12,7 @@ function fixture(): Tables {
   t.Stats.push(...STATS.map((stat) => ({ ...stat })));
   t.Config.push({ key: 'req_display', value: 'emoji' });
   t.Categories.push({ name: 'Magia', name_en: 'Magic' }, { name: 'Trevas', name_en: '' }, { name: 'Ataque', name_en: '' });
-  t.TraitTiers.push({ name: 'Bom', pd_cost: 1 }, { name: 'Péssimo', pd_cost: -2 }, { name: 'Ruim', pd_cost: -1 }, { name: 'Neutro', pd_cost: 0 });
+  t.TraitTiers.push({ name: 'Bom', pd: -1 }, { name: 'Péssimo', pd: 2 }, { name: 'Ruim', pd: 1 }, { name: 'Neutro', pd: 0 });
   t.Keywords.push({ id: 'PCH-41', name_pt: 'Fadiga', name_en: 'Fatigue', status: 'draft' });
   t.CostScales.push({ name: 'Alvo', name_en: 'Target' });
   const skill = (id: string, name: string, extra = {}) => ({ id, name, discipline_id: 'TRE', level: 1, categories: 'Magia, Trevas', status: 'playtest', ...extra });
@@ -72,7 +72,7 @@ describe('loadContent', () => {
 
   test('tiers and trait levels go worst to best, unknown tiers last', () => {
     expect(content.tiers.map((t) => t.name)).toEqual(['Péssimo', 'Ruim', 'Neutro', 'Bom']);
-    expect(content.trait[0].levels.map((l) => [l.id, pdCost(content, l)])).toEqual([['FAC-01.1', -2], ['FAC-01.2', -1], ['FAC-01.3', 1], ['FAC-01.4', null]]);
+    expect(content.trait[0].levels.map((l) => [l.id, levelPd(content, l)])).toEqual([['FAC-01.1', 2], ['FAC-01.2', 1], ['FAC-01.3', -1], ['FAC-01.4', null]]);
     expect(content.traitLevelsById.get('FAC-01.3')!.modifiers).toEqual([{ stat: 'SEN', value: 1, temporary: false }]);
   });
 });
@@ -166,7 +166,7 @@ describe('equipping trait levels', () => {
   /** Mau-Cheiro: Ruim and Bom require each other. Identidade Neutro needs Bom or Péssimo. */
   function traits(): Tables {
     const t = fixture();
-    t.TraitTiers.push({ name: 'Ótimo', pd_cost: 2 });
+    t.TraitTiers.push({ name: 'Ótimo', pd: -2 });
     t.Traits.push({ id: 'FAC-14', name: 'Mau-Cheiro', status: 'playtest' }, { id: 'FAC-06', name: 'Identidade', status: 'playtest' });
     t.TraitLevels.push(
       { id: 'FAC-14.1', trait_id: 'FAC-14', tier: 'Ruim' }, { id: 'FAC-14.2', trait_id: 'FAC-14', tier: 'Bom' },

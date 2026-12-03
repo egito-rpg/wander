@@ -13,7 +13,7 @@ function clean(): Tables {
   t.Categories.push({ name: 'Magia' }, { name: 'Ataque à Distância' });
   t.CastTimes.push({ name: '1 Ação' });
   t.Stats.push({ code: 'ESP' }, { code: 'FIS' });
-  t.TraitTiers.push({ name: 'Ruim', pd_cost: -1 }, { name: 'Bom', pd_cost: 1 });
+  t.TraitTiers.push({ name: 'Ruim', pd: 1 }, { name: 'Bom', pd: -1 });
   const skill = (id: string, name: string) => ({
     id, name, discipline_id: 'ARC', level: 1, categories: 'Magia', cast_time: '1 Ação', cost_value: 10, cost_unit: 'Fadiga',
     description: 'Uma descrição longa o bastante.', source: 'Wander', status: 'playtest',

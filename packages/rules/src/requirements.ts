@@ -3,7 +3,7 @@
  * missing, an empty list meaning yes, so a card can say why something is locked instead
  * of only greying it out.
  */
-import { levelGroups, pdCost, skillGroups, statGroups, type Content, type Skill, type SkillRequirementOption, type StatRequirement } from './domain.ts';
+import { levelGroups, levelPd, skillGroups, statGroups, type Content, type Skill, type SkillRequirementOption, type StatRequirement } from './domain.ts';
 
 /** What the character has, as far as requirements care. Stats are final values (modifiers applied). */
 export interface Character {
@@ -33,10 +33,10 @@ export type Unmet =
   /** The level's tier has no PD cost, so it can't be counted. The Validation tab reports why. */
   | { kind: 'unknownTier'; level_id: string; tier: string };
 
-/** A positive PD cost makes a Facilidade, a negative one a Complicação (Neutro is neither). */
-export function traitKind(cost: number | null): TraitKind {
-  if (!cost) return 'neutral';
-  return cost > 0 ? 'facilidade' : 'complicacao';
+/** A level that costs PD (negative pd) is a Facilidade, one that gives PD a Complicação (Neutro is neither). */
+export function traitKind(pd: number | null): TraitKind {
+  if (!pd) return 'neutral';
+  return pd < 0 ? 'facilidade' : 'complicacao';
 }
 
 const fold = (text: string) => text.toLocaleLowerCase('pt-BR');
@@ -98,7 +98,7 @@ export function planTraitLevel(character: Character, levelId: string, content: C
       unmet.push({ kind: 'unknownLevel', level_id: id });
       continue;
     }
-    if (pdCost(content, level) === null) unmet.push({ kind: 'unknownTier', level_id: id, tier: level.tier });
+    if (levelPd(content, level) === null) unmet.push({ kind: 'unknownTier', level_id: id, tier: level.tier });
     for (const group of levelGroups(level)) {
       if (group.some(held)) continue;
       const picked = group.length === 1 ? group[0] : group.find((option) => picks.includes(option));
@@ -109,7 +109,7 @@ export function planTraitLevel(character: Character, levelId: string, content: C
 
   const kindOf = (id: string) => {
     const level = content.traitLevelsById.get(id);
-    return level ? traitKind(pdCost(content, level)) : 'neutral';
+    return level ? traitKind(levelPd(content, level)) : 'neutral';
   };
   const added = new Set(add.map(kindOf));
   for (const kind of ['facilidade', 'complicacao'] as const) {

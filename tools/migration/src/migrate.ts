@@ -248,8 +248,10 @@ export function migrate(tabs: Map<string, Grid>, rules: RulesSection[]) {
   }
   // Worst to best, then alphabetical when two tiers cost the same. Trait levels use the
   // same order, so their IDs (FAC-01.1, .2, ...) count up from the worst level.
-  const byTier = (a: string, b: string) => compareTiers({ name: a, pd_cost: tierCost.get(a) }, { name: b, pd_cost: tierCost.get(b) });
-  for (const name of [...tierCost.keys()].sort(byTier)) tables.TraitTiers.push({ name, name_en: '', pd_cost: tierCost.get(name)! });
+  // Fichas v15 writes what a level costs (Bom 1). Wander Data stores the PD it gives (Bom -1).
+  const pdOf = (tier: string) => -tierCost.get(tier)! || 0;
+  const byTier = (a: string, b: string) => compareTiers({ name: a, pd: pdOf(a) }, { name: b, pd: pdOf(b) });
+  for (const name of [...tierCost.keys()].sort(byTier)) tables.TraitTiers.push({ name, name_en: '', pd: pdOf(name) });
 
   for (const trait of traits) {
     const id = nextId('FAC');

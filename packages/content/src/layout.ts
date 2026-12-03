@@ -9,7 +9,7 @@
 import { COST_UNITS, SOURCES, STATUS, type TabName } from './schema.ts';
 import { STAT_TYPES } from './stats.ts';
 
-const NUMBER = new Set(['level', 'cost_value', 'cost2_value', 'value', 'group', 'pd_cost', 'pos_x', 'pos_y']);
+const NUMBER = new Set(['level', 'cost_value', 'cost2_value', 'value', 'group', 'pd', 'pos_x', 'pos_y']);
 
 export type ColumnLayout =
   | { columnType: 'DOUBLE' | 'BOOLEAN' }

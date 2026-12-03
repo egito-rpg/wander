@@ -102,6 +102,9 @@ export function formatSkillRequirements(groups: SkillRequirementOption[][], cont
 
 /* --- small labels ---------------------------------------------------------------- */
 
+/** PD with its sign, as the sheets write it: "+2" for PD gained, "−1" for PD spent, "0". */
+export const signedPd = (pd: number) => (pd > 0 ? `+${pd}` : pd < 0 ? `−${-pd}` : '0');
+
 type LookupTab = 'Categories' | 'CastTimes' | 'TraitTiers' | 'CostScales';
 const LOOKUPS: Record<LookupTab, (content: Content) => { name: string; name_en: string }[]> = {
   Categories: (c) => c.categories,

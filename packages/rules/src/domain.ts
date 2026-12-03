@@ -25,8 +25,9 @@ export interface Named {
   name_en: string;
 }
 
+/** pd is the PD the character gets for a level of this tier: positive for a Complicação, negative for a Facilidade. */
 export interface Tier extends Named {
-  pd_cost: number;
+  pd: number;
 }
 
 export interface StatRequirement {
@@ -54,8 +55,8 @@ export interface Content extends Entities {
   config: Record<string, string>;
   skillsById: Map<string, Skill>;
   traitLevelsById: Map<string, TraitLevel>;
-  /** PD cost by tier name, lowercased. */
-  tierCosts: Map<string, number>;
+  /** The PD a tier gives (negative when it costs), by tier name, lowercased. */
+  tierPd: Map<string, number>;
   /** The Translations tab's GOOGLETRANSLATE results, by `${table}|${id}|${field}`. */
   autoEnglish: Map<string, string>;
 }
@@ -63,15 +64,16 @@ export interface Content extends Entities {
 /* --- tiers ----------------------------------------------------------------------- */
 
 /**
- * Worst to best by PD cost, then alphabetically when two tiers cost the same. A tier
- * without a cost goes last. Nothing in Wander Data stores an order: this is it.
+ * Worst to best: the most PD gained first (Impossível, +5) down to the most PD spent
+ * (Fora-desse-mundo, -10), then alphabetically when two tiers are worth the same. A tier
+ * without a PD value goes last. Nothing in Wander Data stores an order: this is it.
  */
-export function compareTiers(a: { name: string; pd_cost: number | null | undefined }, b: { name: string; pd_cost: number | null | undefined }) {
-  return (a.pd_cost ?? Infinity) - (b.pd_cost ?? Infinity) || a.name.localeCompare(b.name, 'pt');
+export function compareTiers(a: { name: string; pd: number | null | undefined }, b: { name: string; pd: number | null | undefined }) {
+  return (b.pd ?? -Infinity) - (a.pd ?? -Infinity) || a.name.localeCompare(b.name, 'pt');
 }
 
-/** A trait level's PD cost, from its tier. Null when the tier isn't in TraitTiers. */
-export const pdCost = (content: Content, level: Pick<TraitLevel, 'tier'>) => content.tierCosts.get(level.tier.toLocaleLowerCase('pt-BR')) ?? null;
+/** The PD a trait level gives the character (negative when it costs PD), from its tier. Null when the tier isn't in TraitTiers. */
+export const levelPd = (content: Content, level: Pick<TraitLevel, 'tier'>) => content.tierPd.get(level.tier.toLocaleLowerCase('pt-BR')) ?? null;
 
 /* --- rows into game terms -------------------------------------------------------- */
 
@@ -129,12 +131,12 @@ export function loadContent(tables: Tables, options: LoadOptions = {}): Content 
   const entities = loadEntities(tables, options);
 
   const tiers = tables.TraitTiers.flatMap((row): Tier[] => {
-    const cost = num(row.pd_cost);
-    return text(row.name) && cost !== null ? [{ name: text(row.name), name_en: text(row.name_en), pd_cost: cost }] : [];
+    const pd = num(row.pd);
+    return text(row.name) && pd !== null ? [{ name: text(row.name), name_en: text(row.name_en), pd }] : [];
   }).sort(compareTiers);
-  const tierCosts = new Map(tiers.map((tier) => [tier.name.toLocaleLowerCase('pt-BR'), tier.pd_cost]));
+  const tierPd = new Map(tiers.map((tier) => [tier.name.toLocaleLowerCase('pt-BR'), tier.pd]));
   const byTier = (a: TraitLevel, b: TraitLevel) =>
-    compareTiers({ name: a.tier, pd_cost: tierCosts.get(a.tier.toLocaleLowerCase('pt-BR')) }, { name: b.tier, pd_cost: tierCosts.get(b.tier.toLocaleLowerCase('pt-BR')) });
+    compareTiers({ name: a.tier, pd: tierPd.get(a.tier.toLocaleLowerCase('pt-BR')) }, { name: b.tier, pd: tierPd.get(b.tier.toLocaleLowerCase('pt-BR')) });
   const traits = entities.trait.map((trait) => ({ ...trait, levels: [...trait.levels].sort(byTier) }));
 
   const named = (rows: Row[]) => rows.filter((row) => text(row.name)).map((row): Named => ({ name: text(row.name), name_en: text(row.name_en) }));
@@ -153,7 +155,7 @@ export function loadContent(tables: Tables, options: LoadOptions = {}): Content 
     config: Object.fromEntries(tables.Config.filter((row) => text(row.key)).map((row) => [text(row.key), text(row.value)])),
     skillsById: new Map(entities.skill.map((skill) => [skill.id, skill])),
     traitLevelsById: new Map(traits.flatMap((trait) => trait.levels.map((level) => [level.id, level] as const))),
-    tierCosts,
+    tierPd,
     autoEnglish: new Map(
       tables.Translations.filter((row) => text(row.auto_en)).map((row) => [`${text(row.table)}|${text(row.id)}|${text(row.field)}`, text(row.auto_en)]),
     ),
