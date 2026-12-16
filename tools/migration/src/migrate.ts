@@ -5,7 +5,7 @@
 import { castTimeOf, isBlank, parseCost, parseSkillRequirement, parseStatRequirement, type SkillRequirementOption } from './fields.ts';
 import type { RulesSection } from './rules.ts';
 import { seedConditions, seedKeywords, type Dictionary } from './seeds.ts';
-import { emptyTables, STATS, type Row, type Tables } from '@wander/content';
+import { emptyTables, skill, STATS, type Row, type Tables } from '@wander/content';
 import { compareTiers } from '@wander/rules';
 import { isDisciplineTab, readDisciplineTab, readTraitsTab, type Origin, type RawSkill } from './tabs.ts';
 import type { Grid } from './workbook.ts';
@@ -51,7 +51,6 @@ const TIER_COST_CORRECTIONS: Record<string, number> = {
 const MIGRATED_ON = '2026-11-22';
 
 export const fold = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toUpperCase().replace(/\s+/g, ' ').trim();
-const pad = (n: number) => String(n).padStart(2, '0');
 const SMALL_WORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'a', 'o']);
 /** "SENSO DE DIREÇÃO" → "Senso de Direção", "HOBBY / VÍCIO" → "Hobby / Vício". */
 export const titleCase = (text: string) =>
@@ -67,10 +66,10 @@ export function migrate(tabs: Map<string, Grid>, rules: RulesSection[]) {
   interface Pending { raw: RawSkill; row: Row; disciplineId: string; originalName: string }
   const pending: Pending[] = [];
   const counters = new Map<string, number>();
-  const nextId = (prefix: string) => {
+  const nextId = (prefix: string, digits = 2) => {
     const n = (counters.get(prefix) ?? 0) + 1;
     counters.set(prefix, n);
-    return `${prefix}-${pad(n)}`;
+    return `${prefix}-${String(n).padStart(digits, '0')}`;
   };
 
   for (const [tab, grid] of tabs) {
@@ -99,7 +98,7 @@ export function migrate(tabs: Map<string, Grid>, rules: RulesSection[]) {
         note('placeholder skipped', `"${raw.name}" is a placeholder name, so the column wasn't imported${raw.description ? ` (its description: "${raw.description.slice(0, 80)}")` : ''}`, raw.origin);
         continue;
       }
-      const id = nextId(config.code);
+      const id = nextId(skill.ids.prefix, skill.ids.digits);
       let status = config.skillStatus ?? 'playtest';
       let name = raw.name;
       const notes: string[] = raw.notes && !isBlank(raw.notes) ? [raw.notes] : [];

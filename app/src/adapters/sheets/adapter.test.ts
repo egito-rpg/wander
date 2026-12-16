@@ -8,10 +8,10 @@ function data(): Partial<Record<TabName, Row[]>> {
   return {
     Disciplines: [{ id: 'RAS', name: 'Rascunho', source: 'Wander', status: 'playtest' }],
     Skills: [
-      { id: 'RAS-01', name: 'Primeira', discipline_id: 'RAS', level: 1, status: 'playtest' },
-      { id: 'RAS-02', name: 'Segunda', discipline_id: 'RAS', level: 2, status: 'playtest' },
+      { id: 'HAB-0001', name: 'Primeira', discipline_id: 'RAS', level: 1, status: 'playtest' },
+      { id: 'HAB-0002', name: 'Segunda', discipline_id: 'RAS', level: 2, status: 'playtest' },
     ],
-    StatRequirements: [{ skill_id: 'RAS-02', group: 1, stat: 'ESP', value: 5 }, { skill_id: 'RAS-01', group: 1, stat: 'FIS', value: 3 }],
+    StatRequirements: [{ skill_id: 'HAB-0002', group: 1, stat: 'ESP', value: 5 }, { skill_id: 'HAB-0001', group: 1, stat: 'FIS', value: 3 }],
     Traits: [{ id: 'FAC-14', name: 'Mau-Cheiro', status: 'playtest' }, { id: 'FAC-01', name: 'Senso de Direção', status: 'playtest' }],
     TraitLevels: [
       { id: 'FAC-14.1', trait_id: 'FAC-14', tier: 'Ruim', description: 'Cheira mal.' },
@@ -20,9 +20,9 @@ function data(): Partial<Record<TabName, Row[]>> {
     ],
     TraitLevelRequirements: [{ level_id: 'FAC-14.1', group: 1, required_level_id: 'FAC-14.2' }, { level_id: 'FAC-14.2', group: 1, required_level_id: 'FAC-14.1' }],
     Modifiers: [{ origin_id: 'FAC-14.2', stat: 'INF', value: -1, temporary: false }, { origin_id: 'FAC-01.1', stat: 'SEN', value: -1, temporary: false }],
-    Config: [{ key: 'req_display', value: 'emoji' }, { key: 'next_id_RAS', value: 3 }, { key: 'next_id_FAC', value: 15 }],
+    Config: [{ key: 'req_display', value: 'emoji' }, { key: 'next_id_HAB', value: 3 }, { key: 'next_id_FAC', value: 15 }],
     Translations: [
-      { table: 'Skills', id: 'RAS-01', field: 'name', auto_en: '=GOOGLETRANSLATE(...)' },
+      { table: 'Skills', id: 'HAB-0001', field: 'name', auto_en: '=GOOGLETRANSLATE(...)' },
       { table: 'TraitLevels', id: 'FAC-14.2', field: 'description', auto_en: '=GOOGLETRANSLATE(...)' },
       { table: 'Traits', id: 'FAC-14', field: 'name', auto_en: '=GOOGLETRANSLATE(...)' },
     ],
@@ -35,7 +35,7 @@ describe('reading', () => {
   test('rows are mapped by header, whatever order the columns are in', async () => {
     const columns = { Skills: [...TABS.Skills].reverse() };
     const tables = await new SheetsAdapter(new FakeSheets(data(), { columns })).readAll();
-    expect(tables.Skills[1]).toMatchObject({ id: 'RAS-02', name: 'Segunda', level: 2 });
+    expect(tables.Skills[1]).toMatchObject({ id: 'HAB-0002', name: 'Segunda', level: 2 });
   });
 });
 
@@ -43,20 +43,20 @@ describe('editing', () => {
   test('a write finds its row by ID at the moment of writing', async () => {
     const sheets = new FakeSheets(data());
     const adapter = new SheetsAdapter(sheets);
-    // Someone sorts the tab in the grid after the Editor loaded it: RAS-02 moves up.
+    // Someone sorts the tab in the grid after the Editor loaded it: HAB-0002 moves up.
     const skills = sheets.sheet('Skills');
     [skills.cells[1], skills.cells[2]] = [skills.cells[2], skills.cells[1]];
-    await adapter.update('skill', 'RAS-01', { name: 'Primeira editada' });
-    expect(sheets.rows('Skills').map((r) => [r.id, r.name])).toEqual([['RAS-02', 'Segunda'], ['RAS-01', 'Primeira editada']]);
+    await adapter.update('skill', 'HAB-0001', { name: 'Primeira editada' });
+    expect(sheets.rows('Skills').map((r) => [r.id, r.name])).toEqual([['HAB-0002', 'Segunda'], ['HAB-0001', 'Primeira editada']]);
   });
 
   test('child rows are replaced, in one write', async () => {
     const sheets = new FakeSheets(data());
-    await new SheetsAdapter(sheets).update('skill', 'RAS-02', { level: 3 }, { stat_requirements: [{ group: 1, stat: 'TEC', value: 6 }, { group: 1, stat: 'SEN', value: 6 }] });
+    await new SheetsAdapter(sheets).update('skill', 'HAB-0002', { level: 3 }, { stat_requirements: [{ group: 1, stat: 'TEC', value: 6 }, { group: 1, stat: 'SEN', value: 6 }] });
     expect(sheets.rows('StatRequirements')).toEqual([
-      { skill_id: 'RAS-01', group: 1, stat: 'FIS', value: 3 },
-      { skill_id: 'RAS-02', group: 1, stat: 'TEC', value: 6 },
-      { skill_id: 'RAS-02', group: 1, stat: 'SEN', value: 6 },
+      { skill_id: 'HAB-0001', group: 1, stat: 'FIS', value: 3 },
+      { skill_id: 'HAB-0002', group: 1, stat: 'TEC', value: 6 },
+      { skill_id: 'HAB-0002', group: 1, stat: 'SEN', value: 6 },
     ]);
     expect(sheets.outside('StatRequirements')).toEqual([]);
     expect(sheets.sent).toHaveLength(1);
@@ -75,22 +75,22 @@ describe('editing', () => {
     expect(sheets.rows('Modifiers').map((r) => `${r.origin_id} ${r.stat}${r.value}`)).toEqual(['FAC-01.1 SEN-1', 'FAC-14.3 INF-2']);
     // FAC-14.2 is gone, with its translation. FAC-14.1 gets one now (it had none), and so does the new FAC-14.3.
     expect(sheets.rows('Translations').map((r) => `${r.table} ${r.id} ${r.field}`)).toEqual([
-      'Skills RAS-01 name', 'Traits FAC-14 name', 'TraitLevels FAC-14.1 description', 'TraitLevels FAC-14.3 description',
+      'Skills HAB-0001 name', 'Traits FAC-14 name', 'TraitLevels FAC-14.1 description', 'TraitLevels FAC-14.3 description',
     ]);
     for (const tab of ['TraitLevels', 'TraitLevelRequirements', 'Modifiers', 'Translations'] as const) expect(sheets.outside(tab)).toEqual([]);
   });
 
   test('a text filled in for the first time gets its Translations row', async () => {
     const sheets = new FakeSheets(data());
-    await new SheetsAdapter(sheets).update('skill', 'RAS-02', { description: 'Agora com descrição.' });
-    expect(sheets.rows('Translations').at(-1)).toMatchObject({ table: 'Skills', id: 'RAS-02', field: 'description' });
-    await new SheetsAdapter(sheets).update('skill', 'RAS-02', { description: 'Mudou de novo.' });
-    expect(sheets.rows('Translations').filter((r) => r.id === 'RAS-02')).toHaveLength(1);
+    await new SheetsAdapter(sheets).update('skill', 'HAB-0002', { description: 'Agora com descrição.' });
+    expect(sheets.rows('Translations').at(-1)).toMatchObject({ table: 'Skills', id: 'HAB-0002', field: 'description' });
+    await new SheetsAdapter(sheets).update('skill', 'HAB-0002', { description: 'Mudou de novo.' });
+    expect(sheets.rows('Translations').filter((r) => r.id === 'HAB-0002')).toHaveLength(1);
   });
 
   test('text that starts with "=" is stored as text, not a formula', async () => {
     const sheets = new FakeSheets(data());
-    await new SheetsAdapter(sheets).update('skill', 'RAS-01', { notes: '=HYPERLINK("http://evil")' });
+    await new SheetsAdapter(sheets).update('skill', 'HAB-0001', { notes: '=HYPERLINK("http://evil")' });
     const cell = sheets.sent[0].find((r) => 'updateCells' in r) as { updateCells: { rows: { values: object[] }[] } };
     expect(cell.updateCells.rows[0].values[0]).toEqual({ userEnteredValue: { stringValue: '=HYPERLINK("http://evil")' } });
   });
@@ -98,15 +98,15 @@ describe('editing', () => {
   test('soft delete and restore change only the status', async () => {
     const sheets = new FakeSheets(data());
     const adapter = new SheetsAdapter(sheets);
-    await adapter.softDelete('skill', 'RAS-01');
+    await adapter.softDelete('skill', 'HAB-0001');
     expect(sheets.rows('Skills')[0].status).toBe('deleted');
-    await adapter.restore('skill', 'RAS-01', 'playtest');
-    expect(sheets.rows('Skills')[0]).toMatchObject({ id: 'RAS-01', name: 'Primeira', status: 'playtest' });
+    await adapter.restore('skill', 'HAB-0001', 'playtest');
+    expect(sheets.rows('Skills')[0]).toMatchObject({ id: 'HAB-0001', name: 'Primeira', status: 'playtest' });
   });
 
   test('a bulk change sets the same columns on every selected row, in one write', async () => {
     const sheets = new FakeSheets(data());
-    await new SheetsAdapter(sheets).updateMany('skill', ['RAS-01', 'RAS-02'], { status: 'official' });
+    await new SheetsAdapter(sheets).updateMany('skill', ['HAB-0001', 'HAB-0002'], { status: 'official' });
     expect(sheets.rows('Skills').map((r) => r.status)).toEqual(['official', 'official']);
     expect(sheets.sent).toHaveLength(1);
   });
@@ -122,18 +122,18 @@ describe('creating', () => {
     const id = await new SheetsAdapter(sheets).create('skill', { name: 'Nova', discipline_id: 'RAS', level: 1, status: 'draft', description: 'Uma habilidade nova.' }, {
       stat_requirements: [{ group: 1, stat: 'ESP', value: 4 }],
     });
-    expect(id).toBe('RAS-03');
-    expect(ids(sheets.rows('Skills'))).toEqual(['RAS-01', 'RAS-02', 'RAS-03']);
+    expect(id).toBe('HAB-0003');
+    expect(ids(sheets.rows('Skills'))).toEqual(['HAB-0001', 'HAB-0002', 'HAB-0003']);
     expect(sheets.outside('Skills')).toEqual([]);
-    expect(sheets.rows('Config').find((r) => r.key === 'next_id_RAS')!.value).toBe(4);
-    expect(sheets.rows('StatRequirements').at(-1)).toEqual({ skill_id: 'RAS-03', group: 1, stat: 'ESP', value: 4 });
+    expect(sheets.rows('Config').find((r) => r.key === 'next_id_HAB')!.value).toBe(4);
+    expect(sheets.rows('StatRequirements').at(-1)).toEqual({ skill_id: 'HAB-0003', group: 1, stat: 'ESP', value: 4 });
   });
 
   test('its texts get Translations rows, inside the Table, finding the text by ID', async () => {
     const sheets = new FakeSheets(data());
     await new SheetsAdapter(sheets).create('skill', { name: 'Nova', discipline_id: 'RAS', level: 1, status: 'draft', description: 'Texto.' });
     const added = sheets.rows('Translations').slice(3);
-    expect(added.map((r) => [r.table, r.id, r.field])).toEqual([['Skills', 'RAS-03', 'name'], ['Skills', 'RAS-03', 'description']]);
+    expect(added.map((r) => [r.table, r.id, r.field])).toEqual([['Skills', 'HAB-0003', 'name'], ['Skills', 'HAB-0003', 'description']]);
     // Skills: name is column B, description column M. Rows 5 and 6 in A1 (header, 3 old rows).
     expect(added[0].auto_en).toBe('=IFERROR(GOOGLETRANSLATE(INDEX(Skills!B:B, MATCH(B5, Skills!A:A, 0)), "pt", "en"), "")');
     expect(added[1].auto_en).toBe('=IFERROR(GOOGLETRANSLATE(INDEX(Skills!M:M, MATCH(B6, Skills!A:A, 0)), "pt", "en"), "")');
@@ -165,22 +165,22 @@ describe('creating', () => {
 
   test('without a counter, numbering continues after the highest ID, and the counter is made', async () => {
     const d = data();
-    d.Config = d.Config!.filter((r) => r.key !== 'next_id_RAS');
+    d.Config = d.Config!.filter((r) => r.key !== 'next_id_HAB');
     const sheets = new FakeSheets(d);
-    expect(await new SheetsAdapter(sheets).create('skill', { name: 'Nova', discipline_id: 'RAS', level: 1, status: 'draft' })).toBe('RAS-03');
-    expect(sheets.rows('Config').at(-1)).toEqual({ key: 'next_id_RAS', value: 4 });
+    expect(await new SheetsAdapter(sheets).create('skill', { name: 'Nova', discipline_id: 'RAS', level: 1, status: 'draft' })).toBe('HAB-0003');
+    expect(sheets.rows('Config').at(-1)).toEqual({ key: 'next_id_HAB', value: 4 });
   });
 
   test('a counter behind the sheet is refused instead of making a duplicate ID', async () => {
     const d = data();
-    d.Config!.find((r) => r.key === 'next_id_RAS')!.value = 2;
-    await expect(new SheetsAdapter(new FakeSheets(d)).create('skill', { name: 'x', discipline_id: 'RAS', level: 1, status: 'draft' })).rejects.toThrow(/RAS-02 already exists/);
+    d.Config!.find((r) => r.key === 'next_id_HAB')!.value = 2;
+    await expect(new SheetsAdapter(new FakeSheets(d)).create('skill', { name: 'x', discipline_id: 'RAS', level: 1, status: 'draft' })).rejects.toThrow(/HAB-0002 already exists/);
   });
 
   test('a full grid gets more rows first', async () => {
     const sheets = new FakeSheets(data(), { rowCount: 3 });
     await new SheetsAdapter(sheets).create('skill', { name: 'Nova', discipline_id: 'RAS', level: 1, status: 'draft' });
-    expect(ids(sheets.rows('Skills'))).toEqual(['RAS-01', 'RAS-02', 'RAS-03']);
+    expect(ids(sheets.rows('Skills'))).toEqual(['HAB-0001', 'HAB-0002', 'HAB-0003']);
   });
 });
 
@@ -192,14 +192,14 @@ describe('deleting permanently', () => {
     expect(ids(sheets.rows('TraitLevels'))).toEqual(['FAC-01.1']);
     expect(sheets.rows('TraitLevelRequirements')).toEqual([]);
     expect(ids(sheets.rows('Modifiers'), 'origin_id')).toEqual(['FAC-01.1']);
-    expect(sheets.rows('Translations').map((r) => r.id)).toEqual(['RAS-01']);
+    expect(sheets.rows('Translations').map((r) => r.id)).toEqual(['HAB-0001']);
     // The Tables shrank with the rows: nothing left dangling below them.
     for (const tab of ['Traits', 'TraitLevels', 'Modifiers', 'Translations'] as const) expect(sheets.outside(tab)).toEqual([]);
   });
 
   test('several at once, in one write', async () => {
     const sheets = new FakeSheets(data());
-    await new SheetsAdapter(sheets).deletePermanently('skill', ['RAS-01', 'RAS-02']);
+    await new SheetsAdapter(sheets).deletePermanently('skill', ['HAB-0001', 'HAB-0002']);
     expect(sheets.rows('Skills')).toEqual([]);
     expect(sheets.rows('StatRequirements')).toEqual([]);
     expect(sheets.rows('Translations').map((r) => r.id)).toEqual(['FAC-14.2', 'FAC-14']);
@@ -208,30 +208,20 @@ describe('deleting permanently', () => {
 
   test('a skill goes with its stat requirements', async () => {
     const sheets = new FakeSheets(data());
-    await new SheetsAdapter(sheets).deletePermanently('skill', 'RAS-02');
-    expect(ids(sheets.rows('Skills'))).toEqual(['RAS-01']);
-    expect(ids(sheets.rows('StatRequirements'), 'skill_id')).toEqual(['RAS-01']);
+    await new SheetsAdapter(sheets).deletePermanently('skill', 'HAB-0002');
+    expect(ids(sheets.rows('Skills'))).toEqual(['HAB-0001']);
+    expect(ids(sheets.rows('StatRequirements'), 'skill_id')).toEqual(['HAB-0001']);
   });
 });
 
-describe('giving an ID back', () => {
-  test('the last ID handed out goes back to the counter once its row is gone', async () => {
+describe('IDs', () => {
+  test('a deleted ID is never handed out again, and the discipline has no say in it', async () => {
     const sheets = new FakeSheets(data());
     const adapter = new SheetsAdapter(sheets);
     const id = await adapter.create('skill', { name: 'Teste', discipline_id: 'RAS', level: 1, status: 'draft' });
-    expect(await adapter.releaseId('skill', id)).toBe(false); // the row still exists
     await adapter.deletePermanently('skill', id);
-    expect(await adapter.releaseId('skill', id)).toBe(true);
-    expect(sheets.rows('Config').find((r) => r.key === 'next_id_RAS')!.value).toBe(3);
-    expect(await adapter.create('skill', { name: 'De novo', discipline_id: 'RAS', level: 1, status: 'draft' })).toBe('RAS-03');
-  });
-
-  test('an older ID is not given back, since newer ones came after it', async () => {
-    const sheets = new FakeSheets(data());
-    const adapter = new SheetsAdapter(sheets);
-    await adapter.deletePermanently('skill', 'RAS-01');
-    expect(await adapter.releaseId('skill', 'RAS-01')).toBe(false);
-    expect(sheets.rows('Config').find((r) => r.key === 'next_id_RAS')!.value).toBe(3);
+    expect(await adapter.create('skill', { name: 'De novo', discipline_id: 'ARC', level: 1, status: 'draft' })).toBe('HAB-0004');
+    expect(sheets.rows('Config').find((r) => r.key === 'next_id_HAB')!.value).toBe(5);
   });
 });
 
@@ -246,21 +236,21 @@ describe('saving a translation', () => {
 
   test("English written from the Editor's form keeps the snapshot in step too", async () => {
     const sheets = new FakeSheets(data());
-    await new SheetsAdapter(sheets).update('skill', 'RAS-01', { name_en: 'First' });
-    expect(sheets.rows('Translations').find((r) => r.id === 'RAS-01')!.manual_from).toBe('Primeira');
-    await new SheetsAdapter(sheets).update('skill', 'RAS-02', { description: 'Nova.', description_en: 'New.' });
-    expect(sheets.rows('Translations').at(-1)).toMatchObject({ id: 'RAS-02', field: 'description', manual_from: 'Nova.' });
+    await new SheetsAdapter(sheets).update('skill', 'HAB-0001', { name_en: 'First' });
+    expect(sheets.rows('Translations').find((r) => r.id === 'HAB-0001')!.manual_from).toBe('Primeira');
+    await new SheetsAdapter(sheets).update('skill', 'HAB-0002', { description: 'Nova.', description_en: 'New.' });
+    expect(sheets.rows('Translations').at(-1)).toMatchObject({ id: 'HAB-0002', field: 'description', manual_from: 'Nova.' });
   });
 
   test('a text without a Translations row gets one, and clearing the English clears the snapshot', async () => {
     const sheets = new FakeSheets(data());
     const adapter = new SheetsAdapter(sheets);
-    await adapter.saveTranslation({ table: 'Skills', id: 'RAS-02', field: 'name', enColumn: 'name_en', en: 'Second', pt: 'Segunda' });
-    expect(sheets.rows('Translations').at(-1)).toMatchObject({ table: 'Skills', id: 'RAS-02', field: 'name', manual_from: 'Segunda' });
+    await adapter.saveTranslation({ table: 'Skills', id: 'HAB-0002', field: 'name', enColumn: 'name_en', en: 'Second', pt: 'Segunda' });
+    expect(sheets.rows('Translations').at(-1)).toMatchObject({ table: 'Skills', id: 'HAB-0002', field: 'name', manual_from: 'Segunda' });
     expect(String(sheets.rows('Translations').at(-1)!.auto_en)).toContain('GOOGLETRANSLATE');
-    await adapter.saveTranslation({ table: 'Skills', id: 'RAS-02', field: 'name', enColumn: 'name_en', en: '', pt: 'Segunda' });
+    await adapter.saveTranslation({ table: 'Skills', id: 'HAB-0002', field: 'name', enColumn: 'name_en', en: '', pt: 'Segunda' });
     expect(sheets.rows('Translations').at(-1)!.manual_from).toBe('');
-    expect(sheets.rows('Skills').find((r) => r.id === 'RAS-02')!.name_en).toBe('');
+    expect(sheets.rows('Skills').find((r) => r.id === 'HAB-0002')!.name_en).toBe('');
   });
 });
 
@@ -276,7 +266,7 @@ describe('lists of names', () => {
     d.Categories = [{ name: 'Magia', name_en: 'Magic' }, { name: 'Arcano', name_en: '' }];
     d.TraitTiers = [{ name: 'Ruim', pd: 1 }, { name: 'Bom', pd: -1 }];
     d.Skills = d.Skills!.map((s, i) => ({ ...s, categories: i === 0 ? 'Magia, Arcano' : 'Arcano' }));
-    d.SkillRequirements = [{ skill_id: 'RAS-02', group: 1, required_categories: 'Magia' }];
+    d.SkillRequirements = [{ skill_id: 'HAB-0002', group: 1, required_categories: 'Magia' }];
     d.Translations = [...d.Translations!, { table: 'Categories', id: 'Magia', field: 'name', auto_en: 'Magic', manual_from: 'Magia' }];
     return d;
   }
@@ -314,4 +304,16 @@ describe('lists of names', () => {
     expect(sheets.rows('SkillRequirements')[0].required_categories).toBe('');
     expect(sheets.rows('Translations').some((r) => r.table === 'Categories')).toBe(false);
   });
+});
+
+test('a rewrite reads the sheet right before, and writes cells and Config keys in one batch', async () => {
+  const sheets = new FakeSheets(data());
+  const result = await new SheetsAdapter(sheets).rewrite(['Skills', 'StatRequirements'], (rows) => ({
+    edits: rows.Skills!.flatMap((r, index) => (r.id === 'HAB-0002' ? [{ tab: 'Skills' as const, index, column: 'id', value: 'HAB-0099' }] : [])),
+    config: { set: { next_id_HAB: 100, next_id_NEW: 1 }, remove: ['next_id_FAC'] },
+  }));
+  expect(result.edits).toHaveLength(1);
+  expect(ids(sheets.rows('Skills'))).toEqual(['HAB-0001', 'HAB-0099']);
+  expect(sheets.rows('Config')).toEqual([{ key: 'req_display', value: 'emoji' }, { key: 'next_id_HAB', value: 100 }, { key: 'next_id_NEW', value: 1 }]);
+  expect(sheets.sent).toHaveLength(1);
 });

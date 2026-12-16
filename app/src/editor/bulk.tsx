@@ -104,11 +104,8 @@ export function BulkBar({ type, tables, ids, trash, onClear, onDone }: {
       if (action.kind === 'delete') await adapter.updateMany(type.id, ids, { status: 'deleted' });
       if (action.kind === 'status' || action.kind === 'restore') await adapter.updateMany(type.id, ids, { status: action.value });
       if (action.kind === 'field') await adapter.updateMany(type.id, ids, { [action.field.key]: action.value });
-      if (action.kind === 'forever') {
-        await adapter.deletePermanently(type.id, ids);
-        // Newest first, so a run of the latest IDs all go back to their counter.
-        for (const id of [...ids].sort((a, b) => b.localeCompare(a, 'pt', { numeric: true }))) await adapter.releaseId(type.id, id);
-      }
+      // A deleted row's ID is never handed out again: an old release or a saved character could still name it.
+      if (action.kind === 'forever') await adapter.deletePermanently(type.id, ids);
       const fresh = await reload();
       setPending(null);
       onDone(ids, fresh, action.kind === 'forever');

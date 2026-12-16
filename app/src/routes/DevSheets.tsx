@@ -2,8 +2,8 @@
  * Development only (the route exists only under `npm run dev`): the M5 live check. One
  * test skill goes through every adapter operation on the real Wander Data, and each step
  * checks the sheet itself, not just that the call returned. The last step deletes the
- * skill, so the sheet ends as it started, except that the Rascunho ID counter moves up
- * by one.
+ * skill, so the sheet ends as it started, except that the skill ID counter moves up
+ * by one (an ID is never reused).
  */
 import { useState } from 'react';
 import type { Tables } from '@wander/content';
@@ -78,7 +78,6 @@ export function DevSheets() {
       const after = await adapter.readAll();
       check(!after.Skills.some((s) => s.id === id), `Deleted ${id} permanently`);
       check(!after.StatRequirements.some((r) => r.skill_id === id) && !after.Translations.some((r) => r.id === id), 'Its stat requirements and Translations rows went with it');
-      check(await adapter.releaseId('skill', id), `${id} went back to the counter, so the next Rascunho skill reuses it`);
       const changed = Object.entries(counts(after)).filter(([tab, n]) => n !== counts(before)[tab]);
       check(changed.length === 0, `Every tab has the rows it started with${changed.length ? `, except ${changed.map(([t]) => t).join(', ')}` : ''}`);
       check(after.Validation.length === before.Validation.length, `Validation shows ${after.Validation.length} rows, as before`);

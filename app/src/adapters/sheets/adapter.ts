@@ -15,7 +15,7 @@
  *     starts with "=" stays text.
  */
 import {
-  CONTENT_TYPES, englishKey, lookupUses, planLookupChange, rowsFromValues, TABS,
+  CONTENT_TYPES, counterNumber, englishKey, lookupUses, planLookupChange, rowsFromValues, TABS,
   type ContentType, type Field, type LiveStatus, type LookupTab, type Row, type TabName, type Tables,
 } from '@wander/content';
 import { cellData, type CellInput, type CellValue, type Request, type SheetInfo, type SheetsTransport } from './transport.ts';
@@ -54,7 +54,6 @@ const columnsOf = ({ children: _, ...columns }: ChildRow) => columns as RowValue
 export type Children = Record<string, ChildRow[]>;
 
 const typeById = (id: string) => (CONTENT_TYPES as readonly ContentType[]).find((t) => t.id === id)!;
-const pad = (n: number) => String(n).padStart(2, '0');
 const columnLetter = (index: number) => {
   let n = index + 1;
   let letters = '';
@@ -171,15 +170,14 @@ export class SheetsAdapter {
       id = String(values.id ?? '');
       if (!type.ids.pattern.test(id)) throw new Error(`${id} is not a valid ${type.id} ID`);
     } else {
-      const prefix = typeof type.ids.prefix === 'function' ? type.ids.prefix(values) : type.ids.prefix;
-      if (!prefix) throw new Error(`a new ${type.id} needs its prefix first`);
+      const { prefix } = type.ids;
       const config = grids.get('Config')!;
       const key = `next_id_${prefix}`;
       const [counterRow] = SheetsAdapter.find(config, 'key', key);
       // No counter yet: start after the highest ID already used.
       const used = grid.rows.map((r) => String(r[grid.header.indexOf('id')] ?? '')).filter((x) => x.startsWith(`${prefix}-`)).map((x) => Number(x.slice(prefix.length + 1)) || 0);
       const next = counterRow !== undefined ? Number(config.rows[counterRow][config.header.indexOf('value')]) : Math.max(0, ...used) + 1;
-      id = `${prefix}-${pad(next)}`;
+      id = `${prefix}-${counterNumber(type.ids, next)}`;
       if (SheetsAdapter.find(grid, 'id', id).length) throw new Error(`${id} already exists: Config ${key} is behind`);
       if (counterRow !== undefined) requests.push(...SheetsAdapter.cells(config, counterRow + 1, { value: next + 1 }));
       else requests.push(...SheetsAdapter.append(config, [{ key, value: next + 1 }]));
@@ -249,25 +247,6 @@ export class SheetsAdapter {
 
     const requests = [...doomed].flatMap(([tab, indexes]) => SheetsAdapter.remove(grids.get(tab)!, indexes));
     if (requests.length) await this.transport.batchUpdate(requests);
-  }
-
-  /**
-   * Gives a deleted row's number back to its Config counter, so the next new row reuses
-   * it. Only when it was the last number handed out and no row has that ID any more:
-   * otherwise the counter is left alone and the number stays unused.
-   */
-  async releaseId(typeId: string, id: string) {
-    const type = typeById(typeId);
-    const match = /^(.+)-(\d+)$/.exec(id);
-    if (!match || type.ids.kind !== 'counter') return false;
-    const [, prefix, digits] = match;
-    const grids = await this.grids([type.tab, 'Config']);
-    if (SheetsAdapter.find(grids.get(type.tab)!, 'id', id).length) return false;
-    const config = grids.get('Config')!;
-    const [row] = SheetsAdapter.find(config, 'key', `next_id_${prefix}`);
-    if (row === undefined || Number(config.rows[row][config.header.indexOf('value')]) !== Number(digits) + 1) return false;
-    await this.transport.batchUpdate(SheetsAdapter.cells(config, row + 1, { value: Number(digits) }));
-    return true;
   }
 
   /**
@@ -359,6 +338,33 @@ export class SheetsAdapter {
     await this.transport.batchUpdate(requests);
   }
 
+  /**
+   * A one-time data move: reads `tabs` right now, lets `plan` work out cell changes from
+   * their rows (positions as in the sheet, blank rows included), and writes them with any
+   * Config keys set or removed, all in one batch. Returns what the plan returned.
+   */
+  async rewrite<P extends Rewrite>(tabs: TabName[], plan: (rows: Partial<Record<TabName, Row[]>>) => P): Promise<P> {
+    const grids = await this.grids([...new Set<TabName>([...tabs, 'Config'])]);
+    const result = plan(rowsOf(grids));
+    const config = grids.get('Config')!;
+    const requests = result.edits.flatMap((e) => {
+      const grid = grids.get(e.tab);
+      if (!grid) throw new Error(`the plan changed ${e.tab}, which wasn't read`);
+      return SheetsAdapter.cells(grid, e.index + 1, { [e.column]: e.value });
+    });
+    const missing: Record<string, CellInput>[] = [];
+    for (const [key, value] of Object.entries(result.config?.set ?? {})) {
+      const [row] = SheetsAdapter.find(config, 'key', key);
+      if (row === undefined) missing.push({ key, value });
+      else requests.push(...SheetsAdapter.cells(config, row + 1, { value }));
+    }
+    // Removals before appends: they move rows up, and the appends go at the Table's new end.
+    requests.push(...SheetsAdapter.remove(config, (result.config?.remove ?? []).flatMap((key) => SheetsAdapter.find(config, 'key', key))));
+    requests.push(...SheetsAdapter.append(config, missing));
+    if (requests.length) await this.transport.batchUpdate(requests);
+    return result;
+  }
+
   /** "Publicar versão": a row in Releases, which the publish job picks up (Phase 3). */
   async publishRelease(version: string, notes: string) {
     const grids = await this.grids(['Releases']);
@@ -370,6 +376,12 @@ export class SheetsAdapter {
 }
 
 /* --- helpers --------------------------------------------------------------------- */
+
+/** What a rewrite plan hands back: cells to change (by position in the rows it was given) and Config keys. */
+export interface Rewrite {
+  edits: { tab: TabName; index: number; column: string; value: CellValue }[];
+  config?: { set?: Record<string, CellValue>; remove?: string[] };
+}
 
 /** Each grid's rows by header name, blank rows kept, so a row's position is its place in the sheet. */
 function rowsOf(grids: Map<TabName, Grid>): Partial<Record<TabName, Row[]>> {

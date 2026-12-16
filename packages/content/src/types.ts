@@ -39,8 +39,9 @@ export const skill = defineContentType({
   id: 'skill',
   tab: 'Skills',
   label: { singular: label('Habilidade', 'Skill'), plural: label('Habilidades', 'Skills') },
-  // A skill's ID starts with its discipline's code: FOG-03.
-  ids: { kind: 'counter', prefix: (row) => String(row.discipline_id ?? '') },
+  // One counter for every skill (HAB-0042): the ID never says the discipline or the
+  // source, so moving a skill or adapting a borrowed one never strands it on a code.
+  ids: { kind: 'counter', prefix: 'HAB', digits: 4 },
   nameKey: 'name',
   listColumns: ['discipline_id', 'level', 'status'],
   keywordSource: true,

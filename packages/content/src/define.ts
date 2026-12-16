@@ -71,8 +71,15 @@ export type Field = FieldBase &
 export type IdRule =
   /** Typed by hand (a discipline's three-letter code). */
   | { kind: 'manual'; pattern: RegExp }
-  /** The next number of a Config counter, `${prefix}-NN`. The prefix can depend on the row. */
-  | { kind: 'counter'; prefix: string | ((row: Record<string, unknown>) => string) };
+  /**
+   * The next number of the Config counter next_id_<prefix>, as `${prefix}-NN`, padded to
+   * `digits` (2 unless set). An ID says only what type of thing it is, never a group the
+   * row can leave (decided 2026-12-16), and a number is never handed out twice.
+   */
+  | { kind: 'counter'; prefix: string; digits?: number };
+
+/** A counter ID's number, padded: `${prefix}-${counterNumber(rule, 7)}` is HAB-0007. */
+export const counterNumber = (rule: { digits?: number }, n: number) => String(n).padStart(rule.digits ?? 2, '0');
 
 export interface ContentType {
   id: string;

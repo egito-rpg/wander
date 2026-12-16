@@ -8,14 +8,14 @@ const header = (tab: keyof typeof TABS) => [...TABS[tab]];
 const row = (tab: keyof typeof TABS, values: Record<string, Cell>): Cell[] => header(tab).map((c) => values[c] ?? '');
 
 describe('IDs for rows typed in the grid', () => {
-  test('a new skill gets the next ID of its discipline, and the counter moves', () => {
-    const rows = [row('Skills', { id: 'FOG-01', name: 'Bola de Fogo', discipline_id: 'FOG' }), row('Skills', { name: 'Chama', discipline_id: 'FOG' })];
-    expect(planIds('Skills', header('Skills'), rows, { next_id_FOG: 9 })).toEqual({ ids: [{ row: 1, id: 'FOG-09' }], counters: { next_id_FOG: 10 } });
+  test('a new skill gets the next skill ID, whatever its discipline, and the counter moves', () => {
+    const rows = [row('Skills', { id: 'HAB-0001', name: 'Bola de Fogo', discipline_id: 'FOG' }), row('Skills', { name: 'Chama', discipline_id: 'ARC' })];
+    expect(planIds('Skills', header('Skills'), rows, { next_id_HAB: 9 })).toEqual({ ids: [{ row: 1, id: 'HAB-0009' }], counters: { next_id_HAB: 10 } });
   });
 
-  test('a row waits for its name, and a skill for its discipline', () => {
-    const rows = [row('Skills', { name: '', discipline_id: 'FOG' }), row('Skills', { name: 'Chama' }), row('Conditions', {})];
-    expect(planIds('Skills', header('Skills'), rows.slice(0, 2), { next_id_FOG: 9 }).ids).toEqual([]);
+  test('a row waits for its name', () => {
+    const rows = [row('Skills', { name: '', discipline_id: 'FOG' })];
+    expect(planIds('Skills', header('Skills'), rows, { next_id_HAB: 9 }).ids).toEqual([]);
   });
 
   test('several rows at once (a paste) get consecutive IDs', () => {
@@ -53,7 +53,7 @@ describe('IDs for rows typed in the grid', () => {
 
   test('tabs without IDs of their own are left alone, and columns are found by header', () => {
     expect(ID_TABS.sort()).toEqual(['Conditions', 'Keywords', 'Skills', 'TraitLevels', 'Traits']);
-    expect(planIds('StatRequirements', header('StatRequirements'), [['FOG-01', 1, 'ESP', 5]], {}).ids).toEqual([]);
+    expect(planIds('StatRequirements', header('StatRequirements'), [['HAB-0001', 1, 'ESP', 5]], {}).ids).toEqual([]);
     const reordered = ['name', 'status', 'id'];
     expect(planIds('Conditions', reordered, [['Molhado', 'draft', '']], { next_id_CON: 13 }).ids).toEqual([{ row: 0, id: 'CON-13' }]);
   });

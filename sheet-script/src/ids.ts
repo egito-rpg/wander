@@ -6,13 +6,12 @@
  * The rules come from the content types (@wander/content), the same ones the Editor's
  * adapter follows:
  *   - a counter type (Skills, Conditions, Traits, Keywords) gets `${prefix}-NN` from
- *     Config next_id_<prefix> once its name is filled (and, for a skill, its discipline,
- *     which is the prefix),
+ *     Config next_id_<prefix> once its name is filled,
  *   - a child row with its own ID (a trait level) gets `${parent}.${n}` once its parent
  *     is filled, n being one past the highest of its siblings.
  * A counter that's behind the sheet is skipped forward instead of making a duplicate.
  */
-import { CONTENT_TYPES, type ContentType, type Field } from '@wander/content';
+import { CONTENT_TYPES, counterNumber, type ContentType, type Field } from '@wander/content';
 
 export type Cell = string | number | boolean | Date | null | undefined;
 
@@ -29,7 +28,6 @@ export interface IdPlan {
 }
 
 const text = (value: Cell) => (value === null || value === undefined ? '' : String(value).trim());
-const pad = (n: number) => String(n).padStart(2, '0');
 
 type ChildRule = { parentKey: string };
 
@@ -78,17 +76,15 @@ export function planIds(tab: string, header: string[], rows: Cell[][], counters:
 
   const { type } = rule;
   if (type.ids.kind !== 'counter') return plan;
+  const counter: { prefix: string; digits?: number } = type.ids;
+  const { prefix } = counter;
+  const key = `next_id_${prefix}`;
   for (const i of candidates) {
     if (!value(rows[i], type.nameKey)) continue;
-    const record = Object.fromEntries(header.map((h, c) => [h, rows[i][c]]));
-    const rule = type.ids;
-    const prefix: string = typeof rule.prefix === 'function' ? rule.prefix(record) : rule.prefix;
-    if (!prefix) continue;
-    const key = `next_id_${prefix}`;
     const highest = Math.max(0, ...[...used].filter((id) => id.startsWith(`${prefix}-`)).map((id) => Number(id.slice(prefix.length + 1)) || 0));
     let next = plan.counters[key] ?? counters[key] ?? highest + 1;
-    while (used.has(`${prefix}-${pad(next)}`)) next++;
-    const id = `${prefix}-${pad(next)}`;
+    while (used.has(`${prefix}-${counterNumber(counter, next)}`)) next++;
+    const id = `${prefix}-${counterNumber(counter, next)}`;
     used.add(id);
     plan.ids.push({ row: i, id });
     plan.counters[key] = next + 1;
