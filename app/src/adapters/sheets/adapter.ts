@@ -338,33 +338,6 @@ export class SheetsAdapter {
     await this.transport.batchUpdate(requests);
   }
 
-  /**
-   * A one-time data move: reads `tabs` right now, lets `plan` work out cell changes from
-   * their rows (positions as in the sheet, blank rows included), and writes them with any
-   * Config keys set or removed, all in one batch. Returns what the plan returned.
-   */
-  async rewrite<P extends Rewrite>(tabs: TabName[], plan: (rows: Partial<Record<TabName, Row[]>>) => P): Promise<P> {
-    const grids = await this.grids([...new Set<TabName>([...tabs, 'Config'])]);
-    const result = plan(rowsOf(grids));
-    const config = grids.get('Config')!;
-    const requests = result.edits.flatMap((e) => {
-      const grid = grids.get(e.tab);
-      if (!grid) throw new Error(`the plan changed ${e.tab}, which wasn't read`);
-      return SheetsAdapter.cells(grid, e.index + 1, { [e.column]: e.value });
-    });
-    const missing: Record<string, CellInput>[] = [];
-    for (const [key, value] of Object.entries(result.config?.set ?? {})) {
-      const [row] = SheetsAdapter.find(config, 'key', key);
-      if (row === undefined) missing.push({ key, value });
-      else requests.push(...SheetsAdapter.cells(config, row + 1, { value }));
-    }
-    // Removals before appends: they move rows up, and the appends go at the Table's new end.
-    requests.push(...SheetsAdapter.remove(config, (result.config?.remove ?? []).flatMap((key) => SheetsAdapter.find(config, 'key', key))));
-    requests.push(...SheetsAdapter.append(config, missing));
-    if (requests.length) await this.transport.batchUpdate(requests);
-    return result;
-  }
-
   /** "Publicar versão": a row in Releases, which the publish job picks up (Phase 3). */
   async publishRelease(version: string, notes: string) {
     const grids = await this.grids(['Releases']);
@@ -376,12 +349,6 @@ export class SheetsAdapter {
 }
 
 /* --- helpers --------------------------------------------------------------------- */
-
-/** What a rewrite plan hands back: cells to change (by position in the rows it was given) and Config keys. */
-export interface Rewrite {
-  edits: { tab: TabName; index: number; column: string; value: CellValue }[];
-  config?: { set?: Record<string, CellValue>; remove?: string[] };
-}
 
 /** Each grid's rows by header name, blank rows kept, so a row's position is its place in the sheet. */
 function rowsOf(grids: Map<TabName, Grid>): Partial<Record<TabName, Row[]>> {

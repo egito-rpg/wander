@@ -10,7 +10,6 @@ import { TopBar } from './TopBar.tsx';
 // build, so these imports are never reached there and the bundler leaves them out.
 const GalleryPage = import.meta.env.DEV ? lazy(() => import('./dev/GalleryPage.tsx')) : null;
 const DevSheets = import.meta.env.DEV ? lazy(() => import('./routes/DevSheets.tsx').then((m) => ({ default: m.DevSheets }))) : null;
-const DevSkillIds = import.meta.env.DEV ? lazy(() => import('./routes/DevSkillIds.tsx').then((m) => ({ default: m.DevSkillIds }))) : null;
 
 /** Routes live under the deploy path (/wander/ on GitHub Pages, / on the dev server). */
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -29,7 +28,6 @@ export function App() {
                 <Route path="/editor" element={<EditorPage />} />
                 {GalleryPage && <Route path="/gallery" element={<GalleryPage />} />}
                 {DevSheets && <Route path="/dev/sheets" element={<DevSheets />} />}
-                {DevSkillIds && <Route path="/dev/skill-ids" element={<DevSkillIds />} />}
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>

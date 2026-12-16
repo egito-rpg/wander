@@ -305,15 +305,3 @@ describe('lists of names', () => {
     expect(sheets.rows('Translations').some((r) => r.table === 'Categories')).toBe(false);
   });
 });
-
-test('a rewrite reads the sheet right before, and writes cells and Config keys in one batch', async () => {
-  const sheets = new FakeSheets(data());
-  const result = await new SheetsAdapter(sheets).rewrite(['Skills', 'StatRequirements'], (rows) => ({
-    edits: rows.Skills!.flatMap((r, index) => (r.id === 'HAB-0002' ? [{ tab: 'Skills' as const, index, column: 'id', value: 'HAB-0099' }] : [])),
-    config: { set: { next_id_HAB: 100, next_id_NEW: 1 }, remove: ['next_id_FAC'] },
-  }));
-  expect(result.edits).toHaveLength(1);
-  expect(ids(sheets.rows('Skills'))).toEqual(['HAB-0001', 'HAB-0099']);
-  expect(sheets.rows('Config')).toEqual([{ key: 'req_display', value: 'emoji' }, { key: 'next_id_HAB', value: 100 }, { key: 'next_id_NEW', value: 1 }]);
-  expect(sheets.sent).toHaveLength(1);
-});
