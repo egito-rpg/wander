@@ -3,7 +3,7 @@
  * release in Wander Data when it's higher than the one on the site.
  *
  *   node tools/publish/src/main.ts            the workflow: reads the sheet, writes the
- *                                             public snapshot, uploads the alpha one
+ *                                             public snapshot, uploads the private ones
  *   node tools/publish/src/main.ts --local    reads app/dev-data and writes to a scratch
  *                                             folder, with no upload: for trying it out
  *     --release 0.1.0-beta                    (local only) as if Releases had this row
@@ -19,10 +19,10 @@
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { emptyTables, TABS, type TabName, type Tables } from '@wander/content';
+import { AUDIENCES, emptyTables, TABS, type Audience, type TabName, type Tables } from '@wander/content';
 import { readTables } from './google.ts';
 import { buildRelease, pendingRelease, snapshotFile, type PublishedVersion } from './release.ts';
-import { uploadAlpha } from './storage.ts';
+import { uploadSnapshot } from './storage.ts';
 
 const local = process.argv.includes('--local');
 const asRelease = local ? process.argv[process.argv.indexOf('--release') + 1] : undefined;
@@ -65,7 +65,7 @@ if (!release) {
 
 const publishedAt = new Date().toISOString();
 const { snapshots, errors, warnings } = buildRelease(tables, release, publishedAt);
-console.log(`Release ${release.version}: ${snapshots.public.tables.Skills.length} public skills, ${snapshots.alpha.tables.Skills.length} for the Alpha group.`);
+console.log(`Release ${release.version}, skills per audience: ${Object.values(snapshots).map((s) => `${s.audience} ${s.tables.Skills.length}`).join(', ')}.`);
 if (warnings.length) console.log(`\n${warnings.length} warnings (not blocking):\n${warnings.map((w) => `  ${w}`).join('\n')}`);
 if (errors.length) {
   console.error(`\n${errors.length} errors, nothing published. Fix them in Wander Data and publish again:\n${errors.map((e) => `  ${e}`).join('\n')}`);
@@ -75,16 +75,20 @@ if (errors.length) {
 
 const file = snapshotFile(release.version);
 const publicJson = JSON.stringify(snapshots.public);
-const alphaJson = JSON.stringify(snapshots.alpha);
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, file), publicJson);
 writeFileSync(versionFile, `${JSON.stringify({ version: release.version, publishedAt, file } satisfies PublishedVersion, null, 2)}\n`);
 console.log(`\nWrote ${join(out, file)} (${Math.round(publicJson.length / 1024)} KB) and version.json.`);
 
-if (local) {
-  console.log(`Local run: the alpha snapshot (${Math.round(alphaJson.length / 1024)} KB) wasn't uploaded.`);
-} else {
-  await uploadAlpha(env('SUPABASE_URL'), env('SUPABASE_SECRET_KEY'), file, alphaJson);
-  console.log(`Uploaded the alpha snapshot to the alpha bucket as ${file} (${Math.round(alphaJson.length / 1024)} KB).`);
+// Every audience but the public one is private: its snapshot goes to the bucket of the same name.
+for (const audience of (Object.keys(AUDIENCES) as Audience[]).filter((a) => a !== 'public')) {
+  const json = JSON.stringify(snapshots[audience]);
+  const size = `${Math.round(json.length / 1024)} KB`;
+  if (local) {
+    console.log(`Local run: the ${audience} snapshot (${size}) wasn't uploaded.`);
+  } else {
+    await uploadSnapshot(env('SUPABASE_URL'), env('SUPABASE_SECRET_KEY'), audience, file, json);
+    console.log(`Uploaded the ${audience} snapshot to the ${audience} bucket as ${file} (${size}).`);
+  }
 }
 output({ published: 'true', version: release.version });

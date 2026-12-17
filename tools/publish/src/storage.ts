@@ -1,12 +1,13 @@
 /**
- * The Alpha group's snapshot goes to the private Storage bucket `alpha` (its migration
- * lives in the egito-backend repository). The bucket has no write policy,
+ * Each private audience's snapshot (the Alpha group's, the patrons') goes to the private
+ * Storage bucket named after it (`alpha`, `patreon`; their migrations live in the
+ * egito-backend repository). The bucket has no write policy,
  * so only the server's secret key can write it: it bypasses Row Level Security
  * (supabase.com/docs/guides/storage/security/access-control). The key lives in GitHub
  * Secrets. `x-upsert` replaces a file of the same name, so a failed run can be retried.
  */
-export async function uploadAlpha(supabaseUrl: string, secretKey: string, path: string, json: string, fetchImpl: typeof fetch = fetch) {
-  const response = await fetchImpl(`${supabaseUrl}/storage/v1/object/alpha/${encodeURIComponent(path)}`, {
+export async function uploadSnapshot(supabaseUrl: string, secretKey: string, bucket: string, path: string, json: string, fetchImpl: typeof fetch = fetch) {
+  const response = await fetchImpl(`${supabaseUrl}/storage/v1/object/${bucket}/${encodeURIComponent(path)}`, {
     method: 'POST',
     headers: { apikey: secretKey, Authorization: `Bearer ${secretKey}`, 'Content-Type': 'application/json', 'x-upsert': 'true' },
     body: json,

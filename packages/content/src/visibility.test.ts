@@ -101,6 +101,14 @@ describe('visibleTables', () => {
     expect(tables.Translations.map((r) => `${r.table}|${r.id}`)).toContain('Skills|OUT-01');
   });
 
+  test('patrons also see patreon rows, the Alpha group sees those too, and the public neither', () => {
+    const t = data();
+    t.Skills.push({ id: 'ARC-04', name: 'Escudo Arcano', discipline_id: 'ARC', level: 2, source: 'Wander', status: 'patreon' });
+    expect(idsOf(visibleTables(t, 'patreon').tables.Skills)).toEqual(['ARC-01', 'ARC-02', 'ARC-04']);
+    expect(idsOf(visibleTables(t, 'alpha').tables.Skills)).toEqual(['ARC-01', 'ARC-02', 'OUT-01', 'ARC-04']);
+    expect(idsOf(visibleTables(t, 'public').tables.Skills)).toEqual(['ARC-01', 'ARC-02']);
+  });
+
   test('no audience sees a draft or a deleted row', () => {
     for (const audience of ALL) {
       const { tables } = visibleTables(data(), audience);
@@ -163,7 +171,7 @@ describe('visibleTables', () => {
     expect(tables.Validation).toEqual([]);
   });
 
-  test('designer notes and what inspired a row stay out of the public snapshot only', () => {
+  test('designer notes and what inspired a row reach the Alpha group only', () => {
     const t = data();
     Object.assign(t.Skills[0], { notes: 'Ideia: mais forte no B2.', inspired_by: 'WWN', stolen_from: 'Outward' });
     Object.assign(t.Traits[0], { notes: 'Rever o custo.', notes_en: 'Revisit the cost.' });
@@ -175,6 +183,9 @@ describe('visibleTables', () => {
     expect(pub.Translations.some((r) => r.field === 'notes')).toBe(false);
     // Everything else on the row is still there.
     expect(pub.Skills[0]).toMatchObject({ id: 'ARC-01', name: 'Disparo Arcano' });
+    const patreon = visibleTables(t, 'patreon').tables;
+    for (const key of ['notes', 'inspired_by', 'stolen_from']) expect(patreon.Skills[0]).not.toHaveProperty(key);
+    expect(patreon.Translations.some((r) => r.field === 'notes')).toBe(false);
     const alpha = visibleTables(t, 'alpha').tables;
     expect(alpha.Skills[0]).toMatchObject({ notes: 'Ideia: mais forte no B2.', inspired_by: 'WWN', stolen_from: 'Outward' });
     expect(alpha.Translations.some((r) => r.field === 'notes')).toBe(true);

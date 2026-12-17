@@ -25,6 +25,7 @@
   "trait.pd": "{cost} PD",
   "status.draft": "Rascunho",
   "status.alpha": "Alfa",
+  "status.patreon": "Patreon",
   "status.playtest": "Playtest",
   "status.official": "Oficial",
   "status.deleted": "Excluído",

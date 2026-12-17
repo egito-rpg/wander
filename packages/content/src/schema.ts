@@ -54,9 +54,10 @@ export const emptyTables = (): Tables => Object.fromEntries(Object.keys(TABS).ma
 /**
  * Statuses a content row can have, from the most private to the most public. Who sees
  * each one is in visibility.ts: draft only in the Editor, alpha also for the Alpha
- * group, playtest and official for everyone. deleted is a soft delete.
+ * group, patreon also for Patreon supporters (after the Alpha group has tried it),
+ * playtest and official for everyone. deleted is a soft delete.
  */
-export const STATUS = ['draft', 'alpha', 'playtest', 'official', 'deleted'] as const;
+export const STATUS = ['draft', 'alpha', 'patreon', 'playtest', 'official', 'deleted'] as const;
 export type Status = (typeof STATUS)[number];
 /** Every status but deleted: what a row can be set to, or restored as. */
 export type LiveStatus = Exclude<Status, 'deleted'>;

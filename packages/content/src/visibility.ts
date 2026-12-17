@@ -4,8 +4,11 @@
  * their audience from a full read of Wander Data:
  *
  *   - public: playtest and official rows.
- *   - alpha (the Alpha group): alpha rows too, for content tried out in our own games
- *     (adapted from other games, or not ready for everyone).
+ *   - patreon (Patreon supporters): patreon rows too, content the Alpha group has
+ *     tried, before it goes public (decided 2026-12-17).
+ *   - alpha (the Alpha group): alpha and patreon rows too, for content tried out in
+ *     our own games (adapted from other games, or not ready for everyone). Adapted
+ *     content stays alpha, so it never reaches paying supporters.
  *
  * For an audience:
  *   - A content row is visible when its status is one the audience sees and every
@@ -20,8 +23,8 @@
  *   - Lookup tabs and releases are visible. Config keeps only the display settings, and
  *     every other tab (Validation, anything added later) stays hidden until listed here.
  *   - Designer-only fields (`designer: true` in the content types: notes, what inspired a
- *     row) and their English and Translations rows are left out for the public
- *     (decided 2026-11-26). The Alpha group keeps them.
+ *     row) and their English and Translations rows are left out for the public and
+ *     for patrons (decided 2026-11-26 and 2026-12-17). The Alpha group keeps them.
  */
 import { englishKey, type ContentType, type Field } from './define.ts';
 import { emptyTables, type Row, type Status, type TabName, type Tables } from './schema.ts';
@@ -29,12 +32,13 @@ import { CONTENT_TYPES } from './types.ts';
 
 export const AUDIENCES = {
   public: ['playtest', 'official'],
-  alpha: ['alpha', 'playtest', 'official'],
+  patreon: ['patreon', 'playtest', 'official'],
+  alpha: ['alpha', 'patreon', 'playtest', 'official'],
 } as const satisfies Record<string, readonly Status[]>;
 export type Audience = keyof typeof AUDIENCES;
 
 /** Whether an audience gets the designer-only fields. */
-export const SEES_DESIGNER_FIELDS: Record<Audience, boolean> = { public: false, alpha: true };
+export const SEES_DESIGNER_FIELDS: Record<Audience, boolean> = { public: false, patreon: false, alpha: true };
 
 const SHARED_TABS: readonly TabName[] = ['Stats', 'CastTimes', 'CostScales', 'Categories', 'TraitTiers', 'Releases'];
 const SHARED_CONFIG = ['req_display'];

@@ -14,7 +14,7 @@
  *     loses because it points at a hidden one. Warnings (a missing description, a row
  *     withheld because what it needs is hidden) are listed and don't block.
  */
-import { latestVersion, parseVersion, compareVersions, validate, visibleTables, type Audience, type Tables } from '@wander/content';
+import { AUDIENCES, latestVersion, parseVersion, compareVersions, validate, visibleTables, type Audience, type Tables } from '@wander/content';
 
 export interface Snapshot {
   version: string;
@@ -60,7 +60,7 @@ export function buildRelease(tables: Tables, release: Release, publishedAt: stri
   const errors: string[] = [];
   const warnings: string[] = [];
   const snapshots = {} as Record<Audience, Snapshot>;
-  for (const audience of ['public', 'alpha'] as const) {
+  for (const audience of Object.keys(AUDIENCES) as Audience[]) {
     const visible = visibleTables(tables, audience);
     const say = (list: string[], line: string) => list.push(`[${audience}] ${line}`);
     for (const p of validate(visible.tables)) say(p.level === 'error' ? errors : warnings, `${p.problem} | ${p.table} ${p.id} | ${p.detail}`);

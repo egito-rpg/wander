@@ -37,19 +37,22 @@ describe('pendingRelease', () => {
 describe('buildRelease', () => {
   const release = { version: '0.1.1-beta', notes: 'Segunda' };
 
-  test('each audience gets its own snapshot, and drafts reach neither', () => {
+  test('each audience gets its own snapshot, and drafts reach none', () => {
     const { snapshots, errors } = buildRelease(data(), release, '2026-11-26T12:00:00Z');
     expect(errors).toEqual([]);
     expect(snapshots.public.tables.Skills.map((s) => s.id)).toEqual(['ARC-01']);
     expect(snapshots.alpha.tables.Skills.map((s) => s.id)).toEqual(['ARC-01', 'OUT-01']);
+    expect(snapshots.patreon.tables.Skills.map((s) => s.id)).toEqual(['ARC-01']);
+    expect(Object.keys(snapshots)).toEqual(['public', 'patreon', 'alpha']);
     expect(snapshots.public).toMatchObject({ version: '0.1.1-beta', notes: 'Segunda', publishedAt: '2026-11-26T12:00:00Z', audience: 'public' });
   });
 
-  test('a public skill requiring an alpha skill blocks the publish as a broken link', () => {
+  test('a public skill requiring an alpha skill blocks the publish as a broken link for the public and patrons', () => {
     const t = data();
     t.SkillRequirements.push({ skill_id: 'ARC-01', group: 1, required_skill_id: 'OUT-01' });
     const { errors } = buildRelease(t, release, '2026-11-26T12:00:00Z');
-    expect(errors).toEqual(['[public] broken link | Skills ARC-01 | SkillRequirements.required_skill_id points at OUT-01, which this audience can\'t see']);
+    const line = "broken link | Skills ARC-01 | SkillRequirements.required_skill_id points at OUT-01, which this audience can't see";
+    expect(errors).toEqual([`[public] ${line}`, `[patreon] ${line}`]);
   });
 
   test('validation errors in a snapshot block it, warnings only get listed', () => {
