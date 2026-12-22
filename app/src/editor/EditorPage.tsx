@@ -457,7 +457,7 @@ function Preview({ type, tables, draft }: { type: ContentType; tables: Tables; d
     card = skill && (
       <>
         <SkillCard skill={skill} />
-        {skill.discipline_id && <div className={styles.miniTree}><SkillTree disciplineId={skill.discipline_id} selected={id} /></div>}
+        {skill.discipline_id && <div className={styles.miniTree}><SkillTree disciplineId={skill.discipline_id} selected={id} follow /></div>}
       </>
     );
   } else if (type.id === 'condition') {

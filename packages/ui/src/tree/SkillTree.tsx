@@ -2,11 +2,12 @@
  * A discipline's skills as a tree (React Flow): one row per level, arrows down from each
  * prerequisite to the skill that needs it, dashed when it's one of several alternatives.
  * Each node shows the name, cost and stat requirement. Selecting a node tells the
- * parent, which shows that skill's card.
+ * parent, which shows that skill's card. The whole tree is in view, unless the parent asks
+ * it to follow the selected skill.
  */
-import { Background, Controls, Handle, MarkerType, Position, ReactFlow, type Edge, type Node, type NodeProps } from '@xyflow/react';
+import { Background, Controls, Handle, MarkerType, Position, ReactFlow, useReactFlow, useViewportStore, type Edge, type FitViewOptions, type Node, type NodeProps } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { costsOf, formatCost, formatSkillRequirements, formatStatRequirements, inLanguage, statGroups, type Skill } from '@wander/rules';
 import { useContent } from '../ContentProvider.tsx';
 import { useLanguage } from '../i18n/LanguageProvider.tsx';
@@ -30,15 +31,36 @@ function SkillNodeView({ data }: NodeProps<SkillNode>) {
 
 const nodeTypes = { skill: SkillNodeView };
 
+const WHOLE_TREE: FitViewOptions = { padding: 0.15 };
+/** One skill in the middle, a bit under full size: still readable, with its neighbors around it. */
+const centeredOn = (id: string): FitViewOptions => ({ nodes: [{ id }], minZoom: 0.85, maxZoom: 0.85 });
+
+/**
+ * Centers the skill when another one is selected, when it moves (a new level) and when the
+ * box changes size, as when a phone opens the hidden preview. Nothing else centers it, so
+ * dragging the tree isn't undone.
+ */
+function FollowNode({ id, x, y }: { id: string; x: number; y: number }) {
+  const { fitView } = useReactFlow();
+  const width = useViewportStore((s) => s.width);
+  const height = useViewportStore((s) => s.height);
+  useEffect(() => {
+    if (width && height) void fitView(centeredOn(id));
+  }, [fitView, id, x, y, width, height]);
+  return null;
+}
+
 export interface SkillTreeProps {
   disciplineId: string;
   /** Skills the character has, drawn highlighted. */
   taken?: string[];
   selected?: string;
   onSelect?: (skillId: string) => void;
+  /** Keeps the selected skill centered at a readable size, for boxes too small to show the whole tree. */
+  follow?: boolean;
 }
 
-export function SkillTree({ disciplineId, taken = [], selected, onSelect }: SkillTreeProps) {
+export function SkillTree({ disciplineId, taken = [], selected, onSelect, follow = false }: SkillTreeProps) {
   const content = useContent();
   const { language, t } = useLanguage();
   const skills = useMemo(() => content.skill.filter((s: Skill) => s.discipline_id === disciplineId), [content, disciplineId]);
@@ -74,6 +96,8 @@ export function SkillTree({ disciplineId, taken = [], selected, onSelect }: Skil
     return { nodes, edges };
   }, [skills, content, language, t, taken, selected]);
 
+  const followed = follow ? nodes.find((n) => n.id === selected) : undefined;
+
   if (!skills.length) return <p className={styles.empty}>{t('tree.empty')}</p>;
 
   return (
@@ -88,12 +112,13 @@ export function SkillTree({ disciplineId, taken = [], selected, onSelect }: Skil
         nodesDraggable={false}
         nodesConnectable={false}
         fitView
-        fitViewOptions={{ padding: 0.15 }}
+        fitViewOptions={followed ? centeredOn(followed.id) : WHOLE_TREE}
         minZoom={0.2}
         proOptions={{ hideAttribution: false }}
       >
         <Background gap={24} />
         <Controls showInteractive={false} />
+        {followed && <FollowNode id={followed.id} x={followed.position.x} y={followed.position.y} />}
       </ReactFlow>
     </div>
   );
