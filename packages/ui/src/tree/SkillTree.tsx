@@ -78,7 +78,9 @@ export function SkillTree({ disciplineId, taken = [], selected, onSelect }: Skil
 
   return (
     <div className={styles.tree}>
+      {/* fitView runs once per mount, so each discipline mounts its own tree. */}
       <ReactFlow
+        key={disciplineId}
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
