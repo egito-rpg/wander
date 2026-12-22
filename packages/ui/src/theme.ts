@@ -6,6 +6,9 @@
  * Change a value between the quotes and save. The color updates everywhere it's used.
  * Any CSS color works: '#151515', 'white', 'rgb(0 0 0 / 0.5)'.
  *
+ * The colors of the blocks can also be changed by each person in Aparência, which
+ * replaces some of these (blockColors.ts).
+ *
  * Both palettes have the same names on the left. TypeScript refuses a light palette
  * missing a name the dark one has, so the themes can't drift apart. Don't rename the
  * names: the stylesheets ask for each color by it (`var(--color-txt)`).
@@ -17,70 +20,80 @@
 export const dark = {
   /* ── the page ──────────────────────────────────────────────────────────────── */
 
-  /** Behind everything. */
-  bg: '#141311',
-  /** Body text and headings. */
-  txt: '#ebe5d9',
+  /** Behind everything. The camp replaces it with the color of its ground. */
+  bg: '#302d31',
+  /** Body text. */
+  txt: '#e4e8f0',
+  /** Names, titles and numbers. */
+  heading: '#f3f5fa',
   /** Quieter text: labels, IDs, captions. */
-  muted: '#a69d8d',
+  muted: '#c6c8da',
 
-  /* ── cards and panels ──────────────────────────────────────────────────────── */
+  /* ── windows ───────────────────────────────────────────────────────────────── */
 
-  /** A card's body, a shade lighter than the page so it reads as a panel. */
-  raised: '#1e1c19',
-  /** Inside a card: the requirement strip, a trait level's row. */
-  sunken: '#171613',
-  /** Hairlines around cards and between rows. */
-  border: '#3a352e',
+  /** The top of a window or card, which fades into `windowBottom`. */
+  windowTop: '#35334b',
+  windowBottom: '#22202f',
+  /** The light line around a window or button, and the dark one around that. */
+  line: '#ccd3e0',
+  edge: '#08070c',
+  /** The skill tree's buttons and small map. */
+  raised: '#2b2939',
+  /** Inside a window: fields, buttons, a skill's costs. */
+  sunken: '#1a1824',
+  /** Around fields, and the dashed lines between parts. */
+  border: '#8582a4',
 
   /* ── emphasis ──────────────────────────────────────────────────────────────── */
 
-  /** Wander's gold: the active toggle, keyword underlines, focus rings. */
-  accent: '#e0ad4f',
+  /** Wander's gold: the active tab, the main button, the open row. */
+  accent: '#f4c878',
   /** Text on top of an `accent` fill. */
-  onAccent: '#1b1408',
-  /** Links to the rules. */
-  link: '#9cc2e6',
+  onAccent: '#221a0a',
+  /** Links and keywords. */
+  link: '#9fc2ff',
 
   /* ── game meaning ──────────────────────────────────────────────────────────── */
 
   /** A Facilidade, a stat raised by a modifier. */
-  good: '#79c795',
+  good: '#86d694',
   /** A Complicação, a stat lowered by a modifier. */
-  bad: '#ec8b7b',
+  bad: '#ffb3a5',
   /** A draft or playtest badge. */
-  warn: '#e3c16f',
+  warn: '#f4c878',
 
-  /* ── shadows and overlays ──────────────────────────────────────────────────── */
+  /* ── overlays ──────────────────────────────────────────────────────────────── */
 
-  /** The shadow under a popover or a card being dragged. */
-  shadow: 'rgb(0 0 0 / 0.45)',
-  /** Dims the page behind a confirmation dialog. */
-  backdrop: 'rgb(0 0 0 / 0.55)',
+ /** Dims the page behind a confirmation dialog. */
+  backdrop: 'rgb(8 7 12 / 0.7)',
 } as const satisfies Record<string, string>;
 
 export type ColorName = keyof typeof dark;
 export type Palette = Record<ColorName, string>;
 
 export const light: Palette = {
-  bg: '#f6f2ea',
-  txt: '#1f1b15',
-  muted: '#655c4f',
+  bg: '#899149',
+  txt: '#1d1e31',
+  heading: '#14152a',
+  muted: '#3f425c',
 
-  raised: '#ffffff',
-  sunken: '#efe9de',
-  border: '#d8cfbf',
+  windowTop: '#f7f8fc',
+  windowBottom: '#e3e7f1',
+  line: '#3a3c60',
+  edge: '#f7f8fc',
+  raised: '#edeff6',
+  sunken: '#d5dbe9',
+  border: '#6d7295',
 
-  accent: '#8a5c0a',
+  accent: '#7c4a00',
   onAccent: '#ffffff',
-  link: '#1d5a94',
+  link: '#1c4a9c',
 
-  good: '#2b7448',
-  bad: '#ad3826',
-  warn: '#7c5d06',
+  good: '#1d6632',
+  bad: '#9c2a1a',
+  warn: '#7c4a00',
 
-  shadow: 'rgb(60 40 10 / 0.18)',
-  backdrop: 'rgb(40 28 10 / 0.35)',
+  backdrop: 'rgb(30 30 60 / 0.5)',
 };
 
 export const THEMES = { dark, light } as const;
@@ -96,10 +109,13 @@ export const THEME_STORAGE_KEY = 'wander-theme';
 /** `onAccent` -> `on-accent`, so CSS gets the dashed names it expects. */
 const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
-const block = (selector: string, palette: Palette, scheme: ThemeName) =>
-  `${selector} {\n  color-scheme: ${scheme};\n${Object.entries(palette)
+/** Theme colors as CSS custom properties, one per line. */
+export const cssVariables = (palette: Partial<Palette>) =>
+  Object.entries(palette)
     .map(([name, value]) => `  --color-${kebab(name)}: ${value};`)
-    .join('\n')}\n}`;
+    .join('\n');
+
+const block = (selector: string, palette: Palette, scheme: ThemeName) => `${selector} {\n  color-scheme: ${scheme};\n${cssVariables(palette)}\n}`;
 
 /**
  * Both palettes as CSS custom properties, chosen by the `data-theme` attribute on

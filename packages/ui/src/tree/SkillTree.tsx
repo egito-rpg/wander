@@ -1,28 +1,37 @@
 /**
  * A discipline's skills as a tree (React Flow): one row per level, arrows down from each
  * prerequisite to the skill that needs it, dashed when it's one of several alternatives.
- * Each node shows the name, cost and stat requirement. Selecting a node tells the
+ * Each node shows the picture, name, stat requirement and cost. Selecting a node tells the
  * parent, which shows that skill's card. The whole tree is in view, unless the parent asks
  * it to follow the selected skill.
  */
 import { Background, Controls, Handle, MarkerType, Position, ReactFlow, useReactFlow, useViewportStore, type Edge, type FitViewOptions, type Node, type NodeProps } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useEffect, useMemo } from 'react';
-import { costsOf, formatCost, formatSkillRequirements, formatStatRequirements, inLanguage, statGroups, type Skill } from '@wander/rules';
+import { costsOf, formatSkillRequirements, inLanguage, statGroups, type Skill } from '@wander/rules';
 import { useContent } from '../ContentProvider.tsx';
+import { Costs, StatRequirements } from '../icons/GameIcons.tsx';
+import { SkillSlot } from '../icons/Slot.tsx';
 import { useLanguage } from '../i18n/LanguageProvider.tsx';
 import { layoutTree } from './layout.ts';
 import styles from './SkillTree.module.css';
 
-type SkillNodeData = { name: string; cost: string; stats: string; note: string; taken: boolean; selected: boolean };
+type SkillNodeData = { skill: Skill; name: string; note: string; taken: boolean; selected: boolean };
 type SkillNode = Node<SkillNodeData, 'skill'>;
 
 function SkillNodeView({ data }: NodeProps<SkillNode>) {
+  const stats = statGroups(data.skill);
+  const costs = costsOf(data.skill);
   return (
     <div className={styles.node} data-taken={data.taken} data-selected={data.selected}>
       <Handle type="target" position={Position.Top} className={styles.handle} />
-      <strong className={styles.name}>{data.name}</strong>
-      {(data.cost || data.stats) && <span className={styles.meta}>{[data.stats, data.cost].filter(Boolean).join(' · ')}</span>}
+      <strong className={styles.name}><SkillSlot skill={data.skill} size="node" />{data.name}</strong>
+      {(stats.length > 0 || costs.length > 0) && (
+        <span className={styles.meta}>
+          {stats.length > 0 && <span><StatRequirements groups={stats} /></span>}
+          {costs.length > 0 && <span><Costs costs={costs} /></span>}
+        </span>
+      )}
       {data.note && <span className={styles.note}>{data.note}</span>}
       <Handle type="source" position={Position.Bottom} className={styles.handle} />
     </div>
@@ -76,9 +85,8 @@ export function SkillTree({ disciplineId, taken = [], selected, onSelect, follow
         type: 'skill',
         position: { x: n.x, y: n.y },
         data: {
+          skill,
           name: inLanguage(content, language, { tab: 'Skills', id: skill.id, field: 'name' }, skill.name, skill.name_en),
-          cost: formatCost(costsOf(skill), content, language),
-          stats: formatStatRequirements(statGroups(skill), content, { language }),
           note: unshown ? t('tree.otherDiscipline', { skills: formatSkillRequirements(unshown, content, language) }) : '',
           taken: taken.includes(n.id),
           selected: n.id === selected,

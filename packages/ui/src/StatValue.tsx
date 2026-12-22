@@ -1,10 +1,11 @@
 /**
- * A stat as a character sheet shows it: emoji, abbreviation and final value, tinted
+ * A stat as a character sheet shows it: symbol, abbreviation and final value, tinted
  * green when modifiers raise it and red when they lower it. Tapping it opens the sum,
  * "Base 5, Bom +1, Queimando −1, Total 5", so a player can see where a number came from.
  */
 import * as Popover from '@radix-ui/react-popover';
 import { useContent } from './ContentProvider.tsx';
+import { StatIcon } from './icons/GameIcons.tsx';
 import { useLanguage } from './i18n/LanguageProvider.tsx';
 import styles from './StatValue.module.css';
 
@@ -29,7 +30,7 @@ export function StatValue({ code, base, parts = [] }: { code: string; base: numb
   return (
     <Popover.Root>
       <Popover.Trigger className={styles.stat} data-trend={trend} aria-label={`${name}: ${total}`}>
-        <span className={styles.label}>{stat?.emoji} {abbr}</span>
+        <span className={styles.label}><StatIcon code={code} size="large" /> {abbr}</span>
         <span className={styles.value}>{total}</span>
       </Popover.Trigger>
       <Popover.Portal>

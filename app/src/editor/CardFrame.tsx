@@ -51,7 +51,7 @@ export function CardFrame({ type, content, id, name, problems, checked, onCheck,
 }) {
   const { t } = useLanguage();
   return (
-    <div className={styles.cardFrame} data-checked={checked}>
+    <div className={styles.cardFrame} data-checked={checked} data-corner>
       <div className={styles.cardActions}>
         {problems > 0 && <span className={styles.problemBadge} title={t('editor.problemCount', { count: problems })}>{problems}</span>}
         <label className={styles.cardCheck}>

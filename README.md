@@ -26,8 +26,8 @@ mostly one entry there.
 | --- | --- |
 | `packages/content` | The sheet's tabs and columns, the content types, validation |
 | `packages/rules` | Game rules: costs and requirements as text, what a character can take |
-| `packages/ui` | React components: theme, language, cards, keyword popovers, skill tree |
-| `app` | The Vite app: Editor, gallery, Google sign-in, the Sheets adapter |
+| `packages/ui` | React components and the look: theme, fonts, icons, language, cards, keyword popovers, skill tree |
+| `app` | The Vite app: Editor, gallery, the camp on top, Google sign-in, the Sheets adapter |
 | `sheet-script` | Apps Script bound to Wander Data: IDs for rows typed by hand, backups |
 | `tools/migration` | The one-time import from the old character sheet spreadsheet |
 | `tools/snapshot` | Turns an .xlsx export of Wander Data into local data for development |
@@ -65,6 +65,16 @@ be in the sign-in client's Authorized JavaScript origins (for a local run, both
 **Sheet script.** Log in with `npx @google/clasp login`, turn on the Apps Script API in
 your Google account, then push with `npm run push -w sheet-script`. In the sheet, run
 "Wander > Ativar backup semanal" once.
+
+## Credits
+
+Icons, all CC0: "16-Bit RPG Icons" by jshetler, "1-bit Pixel Icons" by Nikoichu and "RPG
+Ability Icons" by frosty_rabbid. Some are recolored.
+
+Mouse cursors: [Kenney](https://kenney.nl), CC0.
+
+Fonts, under the SIL Open Font License (`packages/ui/src/fonts/OFL.txt`): Jersey 10, Jersey
+15, Jacquard 12, Jacquard 24, Noto Sans and Noto Serif.
 
 ## License
 

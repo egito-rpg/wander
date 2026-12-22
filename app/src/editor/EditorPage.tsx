@@ -7,11 +7,14 @@
  * Saving sends only what changed. The sheet is read again after each save, so what
  * the Editor shows is always what the sheet holds.
  */
-import { Activity, memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { Activity, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { englishKey, validate, type ContentType, type Field, type Problem, type Tables } from '@wander/content';
-import { loadContent } from '@wander/rules';
-import { ConditionCard, ContentProvider, KeywordCard, SkillCard, SkillTree, TraitCard, useLanguage } from '@wander/ui';
+import { loadContent, type Status } from '@wander/rules';
+import {
+  ConditionCard, ContentProvider, DisciplineCard, Icon, KeywordCard, SkillCard, SkillSlot, SkillTree, Slot, StatusIcon, TabIcon, TraitCard, useLanguage,
+} from '@wander/ui';
 import { CONTENT_TYPES } from '@wander/content';
+import { scrollToContent } from '../camp/scroll.ts';
 import { useAuth } from '../auth/AuthProvider.tsx';
 import { withId, type RowValues } from '../adapters/sheets/adapter.ts';
 import type { CellValue } from '../adapters/sheets/transport.ts';
@@ -22,7 +25,7 @@ import { SelectionTools } from './bulk.tsx';
 import { toggled, useOpenNotes } from './CardFrame.tsx';
 import { CardsView } from './CardsView.tsx';
 import { GraphView } from './GraphView.tsx';
-import { useSettled, useStableCallback } from './hooks.ts';
+import { useHeightVariable, useSettled, useStableCallback } from './hooks.ts';
 import { filterRows, NO_FILTERS, type Filters } from './filters.ts';
 import { ListTools } from './ListTools.tsx';
 import { keywordCandidates } from './keywordCandidates.ts';
@@ -61,7 +64,7 @@ export function EditorPage() {
   if (offline) return <EditorDataProvider><Editor /></EditorDataProvider>;
   if (loading || (session && !profile)) return null;
   if (!session || !profile?.is_admin) {
-    return <main className={styles.door}><p>{t(session ? 'editor.adminsOnly' : 'editor.signInFirst')}</p></main>;
+    return <main className={styles.workspace}><section className={styles.door}><p>{t(session ? 'editor.adminsOnly' : 'editor.signInFirst')}</p></section></main>;
   }
   return (
     <EditorDataProvider>
@@ -75,10 +78,12 @@ function Editor() {
   const { tables, loading, error, connect } = useEditorData();
   if (tables) return <Workspace tables={tables} />;
   return (
-    <main className={styles.door}>
-      <p>{t('editor.connectHint')}</p>
-      <button type="button" className={styles.primary} onClick={connect} disabled={loading}>{loading ? t('editor.loading') : t('editor.connect')}</button>
-      {error && <p className={styles.problem}>{t('editor.error', { message: error })}</p>}
+    <main className={styles.workspace}>
+      <section className={styles.door}>
+        <p>{t('editor.connectHint')}</p>
+        <button type="button" className={styles.primary} onClick={connect} disabled={loading}>{loading ? t('editor.loading') : t('editor.connect')}</button>
+        {error && <p className={styles.problem}>{t('editor.error', { message: error })}</p>}
+      </section>
     </main>
   );
 }
@@ -93,6 +98,11 @@ function Workspace({ tables }: { tables: Tables }) {
   const [saved, setSaved] = useState<Draft | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'idle' });
+  /** Stars on the open row's symbol, from a save until they've played. */
+  const [sparkling, setSparkling] = useState(false);
+  const page = useRef<HTMLElement>(null);
+  const toolbar = useRef<HTMLDivElement>(null);
+  useHeightVariable(toolbar, page, '--toolbar-height');
   const [pane, setPane] = useState<Pane>('list');
   const [screen, setScreen] = useState<'type' | 'translations' | 'lists'>('type');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -152,6 +162,7 @@ function Workspace({ tables }: { tables: Tables }) {
   const create = (defaults = {}) => leave() && open(emptyDraft(type, defaults));
   const switchType = (id: string) => {
     if (!leave()) return;
+    scrollToContent();
     setScreen('type');
     setFilters(NO_FILTERS);
     setChecked(new Set());
@@ -161,6 +172,12 @@ function Workspace({ tables }: { tables: Tables }) {
     setPane('list');
   };
 
+  const openScreen = (next: 'translations' | 'lists') => {
+    if (!leave()) return;
+    scrollToContent();
+    setScreen(next);
+  };
+
   // The list re-renders only when its own props change: these keep one identity, so
   // typing in the form leaves the 260-row list alone.
   const stableSelect = useStableCallback(select);
@@ -168,6 +185,8 @@ function Workspace({ tables }: { tables: Tables }) {
   const stableAfterBulk = useStableCallback((ids: string[], fresh: Tables | null, removed: boolean) => afterBulk(ids, fresh, removed));
   const stableOpenFromCards = useStableCallback(openFromCards);
   const stableCreateFromCards = useStableCallback(createFromCards);
+
+  const endSparkle = useCallback(() => setSparkling(false), []);
 
   /** After a bulk action: the open row follows the sheet, or closes if it was deleted for good. */
   const afterBulk = (ids: string[], fresh: Tables | null, removed: boolean) => {
@@ -203,6 +222,7 @@ function Workspace({ tables }: { tables: Tables }) {
       setSaved(next);
       setDraft(structuredClone(next));
       setSaveState({ kind: 'saved' });
+      setSparkling(true);
       void refresh();
     } catch (e) {
       setSaveState({ kind: 'error', message: (e as Error).message });
@@ -242,36 +262,39 @@ function Workspace({ tables }: { tables: Tables }) {
   const status = saveState.kind === 'saving' ? t('editor.saving') : saveState.kind === 'error' ? t('editor.error', { message: saveState.message }) : dirty ? t('editor.unsaved') : saveState.kind === 'saved' ? t('editor.saved') : '';
 
   return (
-    <main className={styles.workspace}>
-      <div className={styles.toolbar}>
+    <main ref={page} className={styles.workspace}>
+      <div ref={toolbar} className={styles.toolbar}>
         <div className={styles.types} role="tablist">
           {TYPES.map((tp) => (
-            <button key={tp.id} type="button" role="tab" aria-selected={screen === 'type' && tp.id === typeId} className={styles.typeTab} onClick={() => switchType(tp.id)}>
-              {tp.label.plural[language]}
+            <button key={tp.id} type="button" role="tab" aria-selected={screen === 'type' && tp.id === typeId} className={styles.typeTab} data-tip={tp.label.plural[language]} onClick={() => switchType(tp.id)}>
+              <TabIcon id={tp.id} /><span className={styles.tabName}>{tp.label.plural[language]}</span>
             </button>
           ))}
-          <button type="button" role="tab" aria-selected={screen === 'translations'} className={styles.typeTab} onClick={() => leave() && setScreen('translations')}>
-            {t('editor.translations')}
+          <button type="button" role="tab" aria-selected={screen === 'translations'} className={styles.typeTab} data-tip={t('editor.translations')} onClick={() => openScreen('translations')}>
+            <TabIcon id="translations" /><span className={styles.tabName}>{t('editor.translations')}</span>
           </button>
-          <button type="button" role="tab" aria-selected={screen === 'lists'} className={styles.typeTab} onClick={() => leave() && setScreen('lists')}>
-            {t('editor.lists')}
+          <button type="button" role="tab" aria-selected={screen === 'lists'} className={styles.typeTab} data-tip={t('editor.lists')} onClick={() => openScreen('lists')}>
+            <TabIcon id="lists" /><span className={styles.tabName}>{t('editor.lists')}</span>
           </button>
         </div>
         {screen === 'type' && (
           <div className={styles.viewToggle} role="group" aria-label={t('editor.view')}>
-            {VIEWS.filter((v) => v !== 'graph' || type.id === 'skill').map((v) => (
-              <button key={v} type="button" aria-pressed={shown === v} onClick={() => chooseView(v)}>
-                {t(v === 'list' ? 'editor.viewList' : v === 'cards' ? 'editor.viewCards' : 'editor.viewGraph')}
-              </button>
-            ))}
+            {VIEWS.filter((v) => v !== 'graph' || type.id === 'skill').map((v) => {
+              const name = t(v === 'list' ? 'editor.viewList' : v === 'cards' ? 'editor.viewCards' : 'editor.viewGraph');
+              return (
+                <button key={v} type="button" aria-pressed={shown === v} data-tip={name} onClick={() => chooseView(v)}>
+                  <TabIcon id={v} /><span className={styles.tabName}>{name}</span>
+                </button>
+              );
+            })}
           </div>
         )}
         <PublishButton tables={tables} />
         {/* In the Cards and graph views, Save shows only when a draft is waiting to be saved. */}
         {screen === 'type' && (shown === 'list' || dirty) && <div className={styles.saveBar}>
           <span className={styles.status} data-kind={saveState.kind === 'error' ? 'error' : dirty ? 'dirty' : 'clean'} role="status">{status}</span>
-          {dirty && <button type="button" className={styles.secondary} onClick={() => saved && setDraft(structuredClone(saved))}>{t('editor.discard')}</button>}
-          <button type="button" className={styles.primary} onClick={save} disabled={!dirty || saveState.kind === 'saving'}>{t('editor.save')}</button>
+          {dirty && <button type="button" className={styles.secondary} onClick={() => saved && setDraft(structuredClone(saved))}><Icon name="undo" />{t('editor.discard')}</button>}
+          <button type="button" className={styles.primary} onClick={save} disabled={!dirty || saveState.kind === 'saving'}><Icon name="floppy" />{t('editor.save')}</button>
         </div>}
       </div>
 
@@ -288,7 +311,7 @@ function Workspace({ tables }: { tables: Tables }) {
 
       <div className={styles.panes} data-pane={pane}>
         <section className={styles.listPane} aria-label={t('editor.tabList')}>
-          <List key={type.id} type={type} tables={tables} problems={allProblems} filters={filters} onFilters={setFilters} checked={checked} onChecked={setChecked} selected={text(draft?.values.id)} onSelect={stableSelect} onCreate={stableCreate} onBulkDone={stableAfterBulk} />
+          <List key={type.id} type={type} tables={tables} problems={allProblems} filters={filters} onFilters={setFilters} checked={checked} onChecked={setChecked} selected={text(draft?.values.id)} sparkling={sparkling} onSparkled={endSparkle} onSelect={stableSelect} onCreate={stableCreate} onBulkDone={stableAfterBulk} />
         </section>
         <section className={styles.formPane} aria-label={t('editor.tabEdit')}>
           {draft ? <Form type={type} tables={tables} draft={draft} problems={problems} onChange={setDraft} isNew={saved?.values.id === PENDING_ID} /> : <p className={styles.empty}>{t('editor.noSelection')}</p>}
@@ -304,7 +327,7 @@ function Workspace({ tables }: { tables: Tables }) {
 
 /* --- list ------------------------------------------------------------------------ */
 
-const List = memo(function List({ type, tables, problems, filters, onFilters, checked, onChecked, selected, onSelect, onCreate, onBulkDone }: {
+const List = memo(function List({ type, tables, problems, filters, onFilters, checked, onChecked, selected, sparkling, onSparkled, onSelect, onCreate, onBulkDone }: {
   type: ContentType;
   tables: Tables;
   problems: Problem[];
@@ -313,6 +336,9 @@ const List = memo(function List({ type, tables, problems, filters, onFilters, ch
   checked: Set<string>;
   onChecked: (checked: Set<string>) => void;
   selected: string;
+  /** The open row was just saved. */
+  sparkling: boolean;
+  onSparkled: () => void;
   onSelect: (id: string) => void;
   onCreate: (defaults?: RowValues) => void;
   onBulkDone: (ids: string[], fresh: Tables | null, removed: boolean) => void;
@@ -339,17 +365,19 @@ const List = memo(function List({ type, tables, problems, filters, onFilters, ch
         {rows.map((r) => {
           const id = text(r.id);
           const n = counts.get(id) ?? 0;
+          const open = id === selected;
           return (
             <li key={id} className={styles.rowWrap}>
               <label className={styles.rowCheck}>
                 <input type="checkbox" checked={checked.has(id)} onChange={() => onChecked(toggled(checked, id))} aria-label={t('editor.select', { name: text(r[type.nameKey]) || id })} />
               </label>
-              <button type="button" className={styles.row} aria-current={id === selected || undefined} onClick={() => onSelect(id)}>
+              <button type="button" className={styles.row} aria-current={open || undefined} onClick={() => onSelect(id)} onAnimationEnd={open && sparkling ? onSparkled : undefined}>
+                <RowSlot type={type} row={r} sparkle={open && sparkling} />
                 <span className={styles.rowName}>{text(r[type.nameKey]) || '—'}</span>
                 <span className={styles.rowMeta}>
                   {id}
                   {type.listColumns.filter((c) => c !== 'status').map((c) => ` · ${text(r[c])}`)}
-                  {has('status') && r.status !== 'official' && <span className={styles.badge}> {t(`status.${text(r.status) || 'draft'}` as 'status.draft')}</span>}
+                  {has('status') && r.status !== 'official' && <span className={styles.badge}> <StatusIcon status={(text(r.status) || 'draft') as Status} /><span className={styles.badgeName}>{t(`status.${text(r.status) || 'draft'}` as 'status.draft')}</span></span>}
                 </span>
                 {n > 0 && <span className={styles.problemBadge} title={t('editor.problemCount', { count: n })}>{n}</span>}
               </button>
@@ -360,6 +388,14 @@ const List = memo(function List({ type, tables, problems, filters, onFilters, ch
     </div>
   );
 });
+
+/** A row's picture or symbol, from the sheet's raw values. */
+function RowSlot({ type, row, sparkle }: { type: ContentType; row: RowValues; sparkle: boolean }) {
+  const id = text(row.id);
+  if (type.id !== 'skill') return <Slot type={type.id} id={id} name={text(row[type.nameKey])} size="row" sparkle={sparkle} />;
+  const categories = text(row.categories).split(',').map((tag) => tag.trim());
+  return <SkillSlot skill={{ id, categories, discipline_id: text(row.discipline_id) }} size="row" sparkle={sparkle} />;
+}
 
 /** Capitalized phrases in the descriptions that aren't keywords yet, each a click from being one. */
 function Candidates({ tables, onCreate }: { tables: Tables; onCreate: (name: string, variants: string[]) => void }) {
@@ -470,7 +506,8 @@ function Preview({ type, tables, draft }: { type: ContentType; tables: Tables; d
     const k = content.keyword.find((x) => x.id === id);
     card = k && <KeywordCard keyword={k} />;
   } else {
-    card = <h3>{text(draft.values.name)}</h3>;
+    const d = content.discipline.find((x) => x.id === id);
+    card = d && <DisciplineCard discipline={d} />;
   }
   return <ContentProvider content={content}>{card ?? <p className={styles.empty}>{t('editor.saveFirst')}</p>}</ContentProvider>;
 }

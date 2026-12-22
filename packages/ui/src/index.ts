@@ -1,5 +1,11 @@
 export * from './theme.ts';
 export * from './ThemeProvider.tsx';
+export { savedAppearance, showAppearance } from './appearance/appearance.ts';
+export * from './appearance/AppearanceMenu.tsx';
+export * from './icons/Icon.tsx';
+export * from './icons/GameIcons.tsx';
+export * from './icons/Slot.tsx';
+export * from './Tooltip.tsx';
 export * from './ContentProvider.tsx';
 export * from './i18n/LanguageProvider.tsx';
 export * from './i18n/messages.ts';

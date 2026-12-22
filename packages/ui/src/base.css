@@ -1,0 +1,60 @@
+/**
+ * What every screen of Wander is drawn with: the fonts, the cursors, and the pixel edges of
+ * windows, buttons and fields. The colors come from theme.ts.
+ */
+@font-face { font-family: 'Jersey 10'; src: url('./fonts/jersey-10.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Jersey 15'; src: url('./fonts/jersey-15.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Jacquard 12'; src: url('./fonts/jacquard-12.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Jacquard 24'; src: url('./fonts/jacquard-24.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Noto Sans'; src: url('./fonts/noto-sans-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Noto Sans'; src: url('./fonts/noto-sans-700.woff2') format('woff2'); font-weight: 600 700; font-display: swap; }
+@font-face { font-family: 'Noto Serif SemiCondensed'; src: url('./fonts/noto-serif-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Noto Serif SemiCondensed'; src: url('./fonts/noto-serif-600.woff2') format('woff2'); font-weight: 600 700; font-display: swap; }
+
+:root {
+  /* One "pixel" of the interface's drawing. */
+  --pixel: 3px;
+
+  /* Card names, numbers and the top bar. */
+  --font-title: 'Jersey 15', sans-serif;
+  /* The name of a page or of the open row. */
+  --font-heading: 'Jersey 10', sans-serif;
+  /* Section names. */
+  --font-ornate: 'Jacquard 12', serif;
+
+  --hand: url('./cursors/hand.png');
+  --cursor-arrow: url('./cursors/arrow.png') 3 3, auto;
+  --cursor-hand: url('./cursors/hand.png') 9 4, pointer;
+
+  /* A light line with a dark one around it, both with their corners cut. */
+  --frame:
+    0 calc(var(--pixel) * -1) 0 var(--color-line), 0 var(--pixel) 0 var(--color-line),
+    calc(var(--pixel) * -1) 0 0 var(--color-line), var(--pixel) 0 0 var(--color-line),
+    0 calc(var(--pixel) * -2) 0 var(--color-edge), 0 calc(var(--pixel) * 2) 0 var(--color-edge),
+    calc(var(--pixel) * -2) 0 0 var(--color-edge), calc(var(--pixel) * 2) 0 0 var(--color-edge),
+    calc(var(--pixel) * -1) calc(var(--pixel) * -1) 0 var(--color-edge), var(--pixel) calc(var(--pixel) * -1) 0 var(--color-edge),
+    calc(var(--pixel) * -1) var(--pixel) 0 var(--color-edge), var(--pixel) var(--pixel) 0 var(--color-edge);
+  --button-edge:
+    0 calc(var(--pixel) * -1) 0 var(--color-line), 0 var(--pixel) 0 var(--color-line),
+    calc(var(--pixel) * -1) 0 0 var(--color-line), var(--pixel) 0 0 var(--color-line);
+  --field-edge: inset 0 0 0 var(--pixel) var(--color-border);
+}
+
+/*
+ * The font people pick in Aparência. The pixel one is only sharp at 18.667px and has one
+ * weight, so it sets --text-size and --text-strong. The others leave them unset, and each
+ * style falls back to its own size: var(--text-size, 15px), var(--text-strong, 600).
+ */
+:root[data-font='pixel'] {
+  --font-text: 'Jersey 10', sans-serif;
+  --text-size: 18.667px;
+  --text-strong: 400;
+}
+
+:root[data-font='sans'] {
+  --font-text: 'Noto Sans', 'Segoe UI', sans-serif;
+}
+
+:root[data-font='serif'] {
+  --font-text: 'Noto Serif SemiCondensed', Georgia, serif;
+}

@@ -1,9 +1,10 @@
 /*
- * As tall as the window (less a margin), so scrolling the page down shows only the graph,
- * as it does with the cards. The colors come from the tree's variables.
+ * As tall as the window, less what the page keeps on screen with it (--graph-surroundings, a
+ * bar pinned above for example), so scrolling down shows only the graph, as it does with the
+ * cards. The colors come from the tree's variables.
  */
 .graph {
-  height: calc(100dvh - 24px);
+  height: calc(100dvh - var(--graph-surroundings, 24px));
   min-height: 480px;
   --xy-minimap-background-color: var(--color-raised);
   --xy-minimap-mask-background-color: color-mix(in srgb, var(--color-bg) 70%, transparent);
@@ -12,18 +13,14 @@
 
 /* The card keeps its own look. The node only gives it a fixed width and lets clicks reach its buttons. */
 .cardNode {
-  cursor: default;
+  cursor: var(--cursor-arrow, default);
 }
 
 .band {
   margin: 0;
-  font-size: 1.6rem;
-  color: var(--color-muted);
+  color: var(--color-heading);
+  font: 42px/1.1 var(--font-ornate);
   white-space: nowrap;
-}
-
-.minimap {
-  border: 1px solid var(--color-border);
 }
 
 /* Over the whole window, under the keyword popovers (z-index 50). */
@@ -34,25 +31,26 @@
   height: auto;
   min-height: 0;
   border: none;
-  border-radius: 0;
 }
 
 .panelButton {
-  min-height: 44px;
-  padding: 0 14px;
-  font: inherit;
-  color: var(--color-txt);
-  background: var(--color-raised);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  cursor: pointer;
+  min-height: 40px;
+  margin: var(--pixel);
+  padding: 4px 16px;
+  border: 0;
+  background: var(--color-sunken);
+  color: var(--color-heading);
+  box-shadow: var(--button-edge);
+  font: var(--text-strong, 600) var(--text-size, 16px)/1.4 var(--font-text);
+}
+
+.panelButton:active {
+  translate: 0 var(--pixel);
 }
 
 .panelButton[aria-pressed='true'] {
   background: var(--color-accent);
   color: var(--color-on-accent);
-  border-color: var(--color-accent);
-  font-weight: 600;
 }
 
 /*
@@ -74,5 +72,9 @@
     width: 96px;
     height: 72px;
   }
+}
 
+.minimap {
+  border: 0;
+  box-shadow: var(--field-edge);
 }

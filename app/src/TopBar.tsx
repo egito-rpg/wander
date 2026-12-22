@@ -1,10 +1,10 @@
 /**
- * The bar on every page: the app's name, links, the theme and language toggles, and
- * sign-in. The Editor link only shows for admins. Hiding it is a convenience: what keeps
+ * The bar on every page: the app's name, links, the theme and language toggles,
+ * sign-in and Aparência. The Editor link only shows for admins. Hiding it is a convenience: what keeps
  * Wander Data safe is the sheet's own sharing, and the Editor checks the flag again.
  */
 import { NavLink } from 'react-router';
-import { LanguageToggle, ThemeToggle, useLanguage } from '@wander/ui';
+import { AppearanceMenu, Icon, LanguageToggle, ThemeToggle, useLanguage } from '@wander/ui';
 import { useAuth } from './auth/AuthProvider.tsx';
 import { GoogleButton } from './auth/GoogleButton.tsx';
 import styles from './TopBar.module.css';
@@ -16,8 +16,8 @@ export function TopBar() {
     <header className={styles.bar}>
       <NavLink to="/" className={styles.brand}>Wander</NavLink>
       <nav className={styles.nav}>
-        {import.meta.env.DEV && <NavLink to="/gallery">{t('nav.gallery')}</NavLink>}
-        {profile?.is_admin && <NavLink to="/editor">{t('nav.editor')}</NavLink>}
+        {import.meta.env.DEV && <NavLink to="/gallery"><Icon name="picture" size="large" />{t('nav.gallery')}</NavLink>}
+        {profile?.is_admin && <NavLink to="/editor"><Icon name="quill" size="large" />{t('nav.editor')}</NavLink>}
       </nav>
       <div className={styles.end}>
         <ThemeToggle />
@@ -30,6 +30,7 @@ export function TopBar() {
         ) : (
           <GoogleButton />
         ))}
+        <AppearanceMenu className={styles.button} />
       </div>
       {error && <p className={styles.error} role="alert">{t('auth.error', { message: error })}</p>}
     </header>

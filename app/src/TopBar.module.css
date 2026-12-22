@@ -2,55 +2,74 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-raised);
+  border: 0;
+  background: linear-gradient(var(--color-window-top), var(--color-window-bottom));
+  box-shadow: var(--frame);
+  /* Stays at the top of the window while the camp under it shrinks. */
+  position: relative;
+  top: var(--camp-top);
+  z-index: 1;
+  gap: 4px 28px;
+  padding: 6px 20px;
+  font: 27px/1.2 var(--font-title);
 }
 
 .brand {
-  font-weight: 700;
-  font-size: 1.15rem;
   color: var(--color-accent);
   text-decoration: none;
+  font: 43px/1 'Jacquard 24', serif;
 }
 
 .nav {
   display: flex;
-  gap: 16px;
+  gap: 22px;
 }
 
 .nav a {
-  color: var(--color-txt);
-  text-decoration: none;
-  min-height: 44px;
+  --icon-margin: 0;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  border-bottom: var(--pixel) solid transparent;
+  color: var(--color-muted);
+  text-decoration: none;
 }
 
 .nav a[aria-current='page'] {
-  color: var(--color-accent);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  border-color: var(--color-accent);
+  color: var(--color-heading);
+}
+
+.nav a:hover {
+  color: var(--color-heading);
 }
 
 .end {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
   margin-left: auto;
+  gap: 6px 20px;
+  align-items: center;
 }
 
 .button {
-  min-height: 44px;
-  padding: 0 14px;
-  font: inherit;
-  font-size: 0.9rem;
-  color: var(--color-txt);
-  background: var(--color-sunken);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  cursor: pointer;
+  --icon-margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-heading);
+  font: var(--text-strong, 600) var(--text-size, 16px)/1.4 var(--font-text);
+}
+
+.button:active {
+  translate: 0 var(--pixel);
 }
 
 /* Google draws the button in a light iframe, which the dark theme would otherwise put on a
@@ -72,16 +91,23 @@
 /* On a phone: brand and links on one row, toggles and sign-out on the next, and the
    name left out of the sign-out button (it's still its tooltip). */
 @media (max-width: 600px) {
-  .bar {
-    padding: 6px 12px;
-    gap: 4px 12px;
-  }
   .end {
     margin-left: 0;
     width: 100%;
     justify-content: space-between;
+    gap: 0 10px;
+  }
+  .bar {
+    padding: 8px 14px;
   }
   .who {
     display: none;
   }
+  .nav {
+    gap: 14px;
+  }
+}
+
+:global(:root[data-font='pixel']) .brand {
+  letter-spacing: normal;
 }

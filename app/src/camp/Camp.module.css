@@ -1,0 +1,139 @@
+/*
+ * --camp-progress goes from 0 (the camp fills the window) to 1 (a strip at the top) with the
+ * first --camp-range pixels of scrolling. Everything below is written between those two ends,
+ * so the browser moves it all without any JavaScript.
+ */
+@property --camp-progress {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+:global(:root) {
+  /* The camp shrinks while the page scrolls, and the browser would scroll back to make up for it. */
+  overflow-anchor: none;
+}
+
+.world {
+  --camp-range: 360px;
+  --camp-zoom: 0px var(--camp-range);
+  /* How much of the page shows under the big camp, and how tall the strip is. */
+  --camp-peek: 70px;
+  --camp-strip: 316px;
+  --camp-big: calc(100svh - var(--camp-peek));
+  /* One drawn pixel of the camp, big and small. Whole numbers stay sharp. */
+  --camp-scale: max(4px, round(down, 100vw / 260, 1px), round(up, var(--camp-big) / 146, 1px));
+  --camp-small-scale: 3px;
+  /* Where the big camp's left edge is: a bit left of the tent. */
+  --camp-left: calc(-398 * var(--camp-scale));
+  overflow-x: clip;
+}
+
+.hero {
+  --camp-top: calc(var(--camp-range) * var(--camp-progress));
+  position: relative;
+  height: calc(var(--camp-big) + (var(--camp-strip) + var(--camp-range) - var(--camp-big)) * var(--camp-progress));
+  padding: 24px 22px 0;
+  background: var(--camp-sky);
+  animation: shrink linear both;
+  animation-timeline: scroll(root);
+  animation-range: var(--camp-zoom);
+}
+
+@keyframes shrink {
+  to { --camp-progress: 1; }
+}
+
+.scene {
+  position: absolute;
+  inset: var(--camp-top) 0 0;
+  overflow: clip;
+}
+
+/* The picture is 960 x 160, with the fire at 528 across. Its 14 lowest rows go under the page. */
+.canvas {
+  --scale: calc(var(--camp-scale) + (var(--camp-small-scale) - var(--camp-scale)) * var(--camp-progress));
+  display: block;
+  position: absolute;
+  left: calc(var(--camp-left) * (1 - var(--camp-progress)) + (50% - 528 * var(--camp-small-scale)) * var(--camp-progress));
+  bottom: calc(-14 * var(--scale));
+  width: calc(960 * var(--scale));
+  height: calc(160 * var(--scale));
+  image-rendering: pixelated;
+}
+
+/* The hand under the fire that points down to the content. */
+.down {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--camp-left) + 537.5 * var(--camp-scale));
+  bottom: -3px;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  opacity: calc(1 - 4 * var(--camp-progress));
+}
+
+.down::before {
+  content: '';
+  width: 32px;
+  height: 32px;
+  background: var(--hand);
+  image-rendering: pixelated;
+  rotate: 180deg;
+  filter: drop-shadow(1px 0 0 #1a1a2a) drop-shadow(-1px 0 0 #1a1a2a) drop-shadow(0 1px 0 #1a1a2a) drop-shadow(0 -1px 0 #1a1a2a);
+  animation: nod 1s steps(2, jump-none) infinite;
+}
+
+@keyframes nod {
+  from { translate: 0; }
+  to { translate: 0 2px; }
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  margin-top: 6px;
+  min-height: calc(100vh - var(--camp-strip));
+}
+
+/* The Editor's tabs take two rows here, and both should show under the big camp. */
+@media (max-width: 899px) {
+  .world[data-page='editor'] {
+    --camp-peek: 122px;
+  }
+}
+
+/* On a phone the big camp is centered on the fire. */
+@media (max-width: 600px) {
+  .world {
+    --camp-scale: max(4px, round(up, var(--camp-big) / 146, 1px));
+    --camp-left: calc(50vw - 541 * var(--camp-scale));
+    --camp-small-scale: 2px;
+    --camp-strip: 280px;
+  }
+
+  .hero {
+    padding: 18px 14px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero,
+  .down::before {
+    animation: none;
+  }
+}
+
+/* A browser that can't tie an animation to scrolling jumps to its end: the strip, with nothing to scroll past. */
+@supports not (animation-timeline: scroll()) {
+  .world {
+    --camp-range: 0px;
+  }
+}

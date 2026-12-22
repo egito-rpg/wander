@@ -3,27 +3,40 @@
  * opens a small card with its explanation and, for keywords, a link to the rules
  * section. Popovers open on tap, not hover, so they work the same on a phone.
  *
+ * Dice, stats, damage types and conditions also get their symbols (icons/decorate.tsx).
+ *
  * Line breaks in the text are kept. The popover's own text is plain: nesting popovers
  * inside popovers would make a phone screen unusable.
  */
 import * as Popover from '@radix-ui/react-popover';
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { inLanguage } from '@wander/rules';
 import { useContent } from './ContentProvider.tsx';
+import { decorate } from './icons/decorate.tsx';
+import { Icon, Together } from './icons/Icon.tsx';
+import { iconOf } from './icons/meanings.ts';
+import type { IconName } from './icons/sheet.ts';
 import { useLanguage } from './i18n/LanguageProvider.tsx';
 import { keywordTerms, splitKeywords, type Term } from './keywords.ts';
 import styles from './RichText.module.css';
 
 export function RichText({ text, exclude }: { text: string; /** The row's own ID, so its name doesn't link to itself. */ exclude?: string }) {
   const content = useContent();
-  const { language } = useLanguage();
+  const reader = useLanguage();
+  const { language } = reader;
   const terms = useMemo(() => keywordTerms(content, language), [content, language]);
   const segments = useMemo(() => splitKeywords(text, terms, exclude), [text, terms, exclude]);
+  // Which symbols the text already showed, so each damage type gets its own only once.
+  const seen = new Set<IconName>();
   return (
     <span className={styles.text}>
-      {segments.map((segment, i) =>
-        typeof segment === 'string' ? segment : <KeywordPopover key={i} term={segment.term} label={segment.text} />,
-      )}
+      {segments.map((segment, i) => {
+        if (typeof segment === 'string') return <Fragment key={i}>{decorate(segment, content, reader, seen)}</Fragment>;
+        const { term, text: label } = segment;
+        const icon = term.type === 'condition' ? iconOf(content.condition.find((c) => c.id === term.id)!.name) : undefined;
+        if (icon) seen.add(icon);
+        return <Together key={i}><KeywordPopover term={term} label={label} />{icon && <> (<Icon name={icon} size="text" tip={label} />)</>}</Together>;
+      })}
     </span>
   );
 }

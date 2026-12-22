@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
-import { LanguageProvider, ThemeProvider } from '@wander/ui';
+import { LanguageProvider, ThemeProvider, Tooltip } from '@wander/ui';
 import { AuthProvider } from './auth/AuthProvider.tsx';
+import { CampPage } from './camp/Camp.tsx';
 import { EditorPage } from './editor/EditorPage.tsx';
 import { TopBar } from './TopBar.tsx';
 
@@ -20,17 +21,19 @@ export function App() {
       <LanguageProvider>
         <AuthProvider>
           <BrowserRouter basename={basename}>
-            <TopBar />
-            <Suspense fallback={null}>
-              <Routes>
-                {/* Only the Editor is linked for now. */}
-                <Route path="/" element={<Navigate to={GalleryPage ? '/gallery' : '/editor'} replace />} />
-                <Route path="/editor" element={<EditorPage />} />
-                {GalleryPage && <Route path="/gallery" element={<GalleryPage />} />}
-                {DevSheets && <Route path="/dev/sheets" element={<DevSheets />} />}
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </Suspense>
+            <CampPage bar={<TopBar />}>
+              <Suspense fallback={null}>
+                <Routes>
+                  {/* Only the Editor is linked for now. */}
+                  <Route path="/" element={<Navigate to={GalleryPage ? '/gallery' : '/editor'} replace />} />
+                  <Route path="/editor" element={<EditorPage />} />
+                  {GalleryPage && <Route path="/gallery" element={<GalleryPage />} />}
+                  {DevSheets && <Route path="/dev/sheets" element={<DevSheets />} />}
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </Suspense>
+            </CampPage>
+            <Tooltip />
           </BrowserRouter>
         </AuthProvider>
       </LanguageProvider>

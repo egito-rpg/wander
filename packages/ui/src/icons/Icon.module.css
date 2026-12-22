@@ -1,0 +1,65 @@
+/* A cell of the sheet is 16 drawn pixels, each one --scale wide. */
+.icon {
+  --scale: 1.5px;
+  display: inline-block;
+  flex: none;
+  width: calc(var(--columns) * var(--scale));
+  height: calc(16 * var(--scale));
+  margin: var(--icon-margin, -4px 1px);
+  vertical-align: middle;
+  background: url('./icons-3x.png') calc((var(--column) * 16 + var(--first)) * var(--scale) * -1) calc(var(--row) * 16 * var(--scale) * -1) / calc(192 * var(--scale)) auto no-repeat;
+}
+
+.icon[data-before] {
+  margin-right: 5px;
+}
+
+/* Whole multiples of 16px stay sharp. 24px isn't one, so it shrinks from the 300% sheet. */
+.icon:is([data-size='large'], [data-size='huge']) {
+  background-image: url('./icons.png');
+  image-rendering: pixelated;
+}
+
+.icon[data-size='large'] {
+  --scale: 2px;
+}
+
+.icon[data-size='huge'] {
+  --scale: 3px;
+}
+
+.together {
+  white-space: nowrap;
+}
+
+:global(:root[data-icons='only']) .word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .icon[data-die]:hover,
+  .together:hover > .icon[data-die] {
+    animation: roll 0.5s steps(8, jump-none);
+  }
+
+  :is(button, a, [data-tip]):hover .icon {
+    animation: hop 0.35s steps(2, jump-none);
+  }
+}
+
+@keyframes roll {
+  0%, 100% { transform: none; }
+  20% { transform: translate(-2px, -4px) rotate(-90deg); }
+  45% { transform: translate(2px, -6px) rotate(-180deg); }
+  70% { transform: translate(0, -2px) rotate(-270deg); }
+  90% { transform: rotate(-360deg); }
+}
+
+@keyframes hop {
+  0%, 100% { translate: 0; }
+  50% { translate: 0 -3px; }
+}

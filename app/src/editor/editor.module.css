@@ -1,21 +1,122 @@
+/* --- shapes shared by many parts ---------------------------------------------------- */
+
+/* A window. */
+.door,
+.toolbar,
+.listPane,
+.formPane,
+.translations,
+.lists,
+.cardTools,
+.floatingFilters,
+.dialog {
+  background: linear-gradient(var(--color-window-top), var(--color-window-bottom));
+  box-shadow: var(--frame);
+}
+
+.primary,
+.secondary,
+.add,
+.remove,
+.danger,
+.listPicker button,
+.filterBox summary {
+  --icon-margin: -3px 6px -3px 0;
+  min-height: 40px;
+  margin: var(--pixel);
+  padding: 4px 16px;
+  border: 0;
+  background: var(--color-sunken);
+  color: var(--color-heading);
+  box-shadow: var(--button-edge);
+  font: var(--text-strong, 600) var(--text-size, 16px)/1.4 var(--font-text);
+}
+
+:is(.primary, .secondary, .add, .remove, .danger, .listPicker button, .filterBox summary):active {
+  translate: 0 var(--pixel);
+}
+
+.typeTab,
+.viewToggle button,
+.paneTabs button {
+  --icon-margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 46px;
+  min-height: 46px;
+  padding: 0 8px;
+  border: 0;
+  border-bottom: var(--pixel) solid transparent;
+  background: none;
+  color: var(--color-muted);
+  font: var(--text-strong, 600) var(--text-size, 16px)/1.3 var(--font-text);
+}
+
+:is(.typeTab, .viewToggle button, .paneTabs button):hover {
+  color: var(--color-heading);
+}
+
+.typeTab[aria-selected='true'],
+:is(.viewToggle, .paneTabs) button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-heading);
+}
+
+.input,
+.textarea,
+.tagAdd {
+  min-height: 46px;
+  padding: 6px 12px;
+  border: 0;
+  background: var(--color-sunken);
+  color: var(--color-txt);
+  box-shadow: var(--field-edge);
+  font: var(--text-size, 16px)/1.5 var(--font-text);
+}
+
+.input,
+.textarea {
+  width: 100%;
+}
+
+.textarea {
+  resize: vertical;
+}
+
+:is(.input, .textarea)::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
 /* --- page and toolbar -------------------------------------------------------------- */
 
 .door {
-  max-width: 640px;
-  margin: 32px auto;
-  padding: 0 16px;
   display: grid;
   gap: 12px;
   justify-items: start;
+  max-width: 640px;
+  padding: 20px;
+}
+
+.door > * {
+  margin: 0;
 }
 
 .workspace {
-  padding: 12px 16px 24px;
+  /* How tall the toolbar is: Workspace measures it. The rest of the page stands around it. */
+  --toolbar-height: 57px;
+  --toolbar-top: 6px;
+  --page-foot: 14px;
+  --below-toolbar: calc(var(--toolbar-top) + var(--toolbar-height) + 14px);
+  --graph-surroundings: calc(var(--below-toolbar) + var(--page-foot));
   display: grid;
   /* An explicit column that may shrink: an implicit one sizes itself to its widest
      content, so a scrolling row of tabs would widen the page. */
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: 20px;
+  padding: 0 22px var(--page-foot);
 }
 
 .toolbar {
@@ -23,30 +124,28 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  position: sticky;
+  top: var(--toolbar-top);
+  z-index: 5;
+  padding: 4px 12px;
+  gap: 4px 12px;
+}
+
+/* On the big camp only the tabs show at the bottom. The rest appears as the camp shrinks. */
+.toolbar > :not(.types) {
+  animation: come-in linear both;
+  animation-timeline: scroll(root);
+  animation-range: var(--camp-zoom);
+}
+
+.toolbar :is(.primary, .secondary) {
+  padding: 4px 12px;
 }
 
 .types {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-}
-
-.typeTab {
-  min-height: 44px;
-  padding: 0 12px;
-  font: inherit;
-  color: var(--color-txt);
-  background: none;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.typeTab[aria-selected='true'] {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-  font-weight: 600;
+  gap: 0;
 }
 
 .saveBar {
@@ -57,8 +156,8 @@
 }
 
 .status {
-  font-size: 0.9rem;
   color: var(--color-muted);
+  font: var(--text-strong, 600) var(--text-size, 15px)/1.6 var(--font-text);
 }
 
 .status[data-kind='dirty'] {
@@ -69,67 +168,66 @@
   color: var(--color-bad);
 }
 
-.primary,
-.secondary {
-  min-height: 44px;
-  padding: 0 16px;
-  font: inherit;
-  border-radius: 8px;
-  cursor: pointer;
+.primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
-.primary {
-  color: var(--color-on-accent);
-  background: var(--color-accent);
-  border: 1px solid var(--color-accent);
-  font-weight: 600;
+.primary:disabled i {
+  filter: grayscale(1);
+  opacity: 0.7;
 }
 
 .primary:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.secondary {
-  color: var(--color-txt);
-  background: var(--color-raised);
-  border: 1px solid var(--color-border);
+  background: var(--color-sunken);
+  color: var(--color-muted);
+  box-shadow: var(--field-edge);
 }
 
 /* --- three panes, tabs on a phone -------------------------------------------------- */
 
 .panes {
   display: grid;
-  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(300px, 420px);
-  gap: 16px;
   align-items: start;
-}
-
-.paneTabs {
-  display: none;
+  gap: 20px;
+  grid-template-columns: minmax(300px, 350px) minmax(0, 1fr) minmax(320px, 420px);
 }
 
 .listPane,
 .previewPane {
   position: sticky;
-  top: 12px;
-  max-height: calc(100vh - 24px);
+  top: var(--below-toolbar);
+  max-height: calc(100vh - var(--below-toolbar) - var(--page-foot));
   overflow: auto;
 }
 
+.listPane,
+.formPane {
+  padding: 16px;
+}
+
+/* The padding and the margin leave room for the cards' frames, which this box would cut. */
 .previewPane {
   display: grid;
-  gap: 12px;
+  gap: 20px;
+  padding: 6px;
+  margin: -6px;
+}
+
+.paneTabs {
+  display: none;
+  background: var(--color-window-bottom);
+  box-shadow: var(--frame);
+  z-index: 2;
 }
 
 @media (max-width: 1180px) {
-  .panes {
-    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
-  }
   .previewPane {
     grid-column: 2;
     position: static;
-    max-height: none;
+  }
+  .panes {
+    grid-template-columns: minmax(280px, 330px) minmax(0, 1fr);
   }
 }
 
@@ -147,36 +245,14 @@
   .typeTab {
     flex: none;
   }
-  .workspace {
-    padding: 8px 12px 16px;
-    gap: 8px;
-  }
   .paneTabs {
     display: flex;
     position: sticky;
     bottom: 0;
     order: 3;
-    background: var(--color-raised);
-    border: 1px solid var(--color-border);
-    border-radius: 10px;
-    overflow: hidden;
   }
   .paneTabs button {
     flex: 1;
-    min-height: 48px;
-    font: inherit;
-    color: var(--color-txt);
-    background: none;
-    border: none;
-    cursor: pointer;
-  }
-  .paneTabs button[aria-pressed='true'] {
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-    font-weight: 600;
-  }
-  .panes {
-    grid-template-columns: minmax(0, 1fr);
   }
   .panes > section {
     display: none;
@@ -189,18 +265,36 @@
   .panes[data-pane='preview'] > .previewPane {
     display: grid;
   }
+  .panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace {
+    --page-foot: 20px;
+    /* The toolbar wraps onto more rows, and only the last one stays pinned. */
+    --toolbar-top: calc(62px - var(--toolbar-height));
+    gap: 18px;
+    padding: 0 14px var(--page-foot);
+  }
+  .previewPane {
+    margin: 0;
+    padding: 0;
+  }
+  .viewToggle {
+    padding-left: 0;
+    border-left: 0;
+}
 }
 
 /* --- list -------------------------------------------------------------------------- */
 
 .list {
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
 .listTools {
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
 .filters {
@@ -211,18 +305,11 @@
 
 /* "Filtros" looks like the button it is, with an arrow that turns when it opens. */
 .filterBox summary {
-  min-height: 44px;
   width: fit-content;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 14px;
   list-style: none;
-  cursor: pointer;
-  color: var(--color-txt);
-  background: var(--color-raised);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
 }
 
 .filterBox summary::-webkit-details-marker {
@@ -231,7 +318,7 @@
 
 .filterBox summary::before {
   content: '▸';
-  color: var(--color-muted);
+  color: var(--color-accent);
 }
 
 .filterBox[open] summary::before {
@@ -250,44 +337,56 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 2px;
+  gap: 0;
 }
 
 .row {
-  width: 100%;
-  min-height: 44px;
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 0 8px;
-  padding: 6px 10px;
+  column-gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  padding: 6px 8px 6px 6px;
+  border: 0;
+  background: none;
+  color: var(--color-txt);
   font: inherit;
   text-align: left;
-  color: var(--color-txt);
-  background: none;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  cursor: pointer;
 }
 
-.row:hover {
-  background: var(--color-raised);
-}
-
-.row[aria-current] {
-  background: var(--color-raised);
-  border-color: var(--color-accent);
+.row > :first-child {
+  grid-row: 1 / span 2;
 }
 
 .rowName {
-  font-weight: 600;
+  grid-column: 2;
+  align-self: end;
   overflow-wrap: anywhere;
+  font: var(--text-strong, 600) var(--text-size, 17px)/1.35 var(--font-text);
 }
 
 .rowMeta {
-  grid-column: 1;
-  font-size: 0.8rem;
+  grid-column: 2;
+  align-self: start;
   color: var(--color-muted);
+  font: var(--text-size, 15px)/1.5 var(--font-text);
+  white-space: nowrap;
+}
+
+.rowMeta i {
+  position: relative;
+  top: -3px;
+}
+
+/* The status is only its symbol. Screen readers still get the word. */
+.badgeName {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .badge {
@@ -295,15 +394,14 @@
 }
 
 .problemBadge {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1 / span 2;
   min-width: 24px;
   padding: 0 6px;
-  border-radius: 999px;
-  font-size: 0.8rem;
   text-align: center;
-  color: var(--color-bad);
-  border: 1px solid var(--color-bad);
+  background: var(--color-bad);
+  color: var(--color-window-bottom);
+  font: var(--text-strong, 600) var(--text-size, 15px)/1.6 var(--font-text);
 }
 
 /* --- form -------------------------------------------------------------------------- */
@@ -315,7 +413,11 @@
 
 .formTitle {
   margin: 0;
-  font-size: 1.3rem;
+  font: 37.333px/1.05 var(--font-heading);
+}
+
+.formTitle .muted {
+  font: var(--text-size, 16px) var(--font-text);
 }
 
 .fields {
@@ -334,73 +436,37 @@
   gap: 4px;
 }
 
-.label {
-  font-size: 0.8rem;
-  color: var(--color-muted);
-}
-
 .required {
   color: var(--color-accent);
 }
 
-.input,
-.textarea {
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 10px;
-  font: inherit;
-  color: var(--color-txt);
-  background: var(--color-raised);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-}
-
-.textarea {
-  resize: vertical;
-  line-height: 1.45;
-}
-
-.fieldCompact .input,
-.fieldCompact .textarea {
-  min-height: 40px;
-  padding: 6px 8px;
-}
-
 [data-invalid] .input,
 [data-invalid] .textarea {
-  border-color: var(--color-bad);
-}
-
-.checkbox {
-  width: 22px;
-  height: 22px;
+  box-shadow: inset 0 0 0 var(--pixel) var(--color-bad);
 }
 
 .hint {
-  font-size: 0.8rem;
   color: var(--color-muted);
+  font: var(--text-size, 15px)/1.5 var(--font-text);
 }
 
 .english {
   display: grid;
   gap: 4px;
   margin-top: 6px;
-  padding-left: 10px;
-  border-left: 2px solid var(--color-border);
 }
 
 .problem {
   margin: 0;
-  font-size: 0.85rem;
   color: var(--color-bad);
+  font: var(--text-size, 15px)/1.5 var(--font-text);
 }
 
 .problems {
   margin: 0;
   padding: 10px 12px 10px 28px;
-  border: 1px solid var(--color-bad);
-  border-radius: 8px;
   color: var(--color-bad);
+  box-shadow: inset 0 0 0 var(--pixel) var(--color-bad);
 }
 
 .tags {
@@ -411,13 +477,13 @@
 }
 
 .tag {
+  --icon-margin: 0 2px 0 -4px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 2px 4px 2px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  font-size: 0.85rem;
+  background: var(--color-sunken);
+  font: var(--text-strong, 600) var(--text-size, 15px)/1.6 var(--font-text);
 }
 
 .tag button {
@@ -427,66 +493,50 @@
   color: var(--color-muted);
   background: none;
   border: none;
-  cursor: pointer;
-}
-
-.tagAdd {
-  min-height: 36px;
-  padding: 4px 8px;
-  font: inherit;
-  color: var(--color-txt);
-  background: var(--color-raised);
-  border: 1px dashed var(--color-border);
-  border-radius: 8px;
 }
 
 /* Child rows: a trait's levels, a skill's requirements, modifiers. */
 .subtable {
   margin: 0;
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
   display: grid;
   gap: 10px;
+  padding: 8px 14px 14px;
+  border: var(--pixel) solid var(--color-border);
 }
 
 .legend {
   padding: 0 6px;
-  font-weight: 600;
+  color: var(--color-heading);
+  font: 27px/1.1 var(--font-title);
 }
 
 .childRow {
   display: grid;
   gap: 8px;
-  padding: 10px;
-  background: var(--color-sunken);
-  border-radius: 8px;
 }
 
 /* Requirement groups: every box is needed, any one row inside a box is enough. */
 .requirementGroup {
   display: grid;
   gap: 8px;
-  padding: 8px;
-  border: 1px dashed var(--color-border);
-  border-radius: 10px;
+  padding: 10px;
+  border: var(--pixel) dashed var(--color-border);
 }
 
-.groupHint,
-.joiner {
-  font-size: 0.8rem;
+.groupHint {
   color: var(--color-muted);
+  font: var(--text-size, 15px)/1.5 var(--font-text);
 }
 
 .joiner {
   justify-self: center;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  color: var(--color-accent);
+  font: var(--text-strong, 600) var(--text-size, 15px)/1.6 var(--font-text);
 }
 
 .childId {
-  font-size: 0.8rem;
   color: var(--color-muted);
+  font: var(--text-size, 15px)/1.5 var(--font-text);
 }
 
 .childFields {
@@ -511,30 +561,22 @@
   align-items: center;
 }
 
-.add,
 .remove {
   justify-self: start;
-  min-height: 40px;
-  padding: 0 12px;
-  font: inherit;
-  font-size: 0.9rem;
-  color: var(--color-txt);
+  color: var(--color-bad);
   background: none;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  cursor: pointer;
+  box-shadow: none;
 }
 
-.remove {
-  color: var(--color-bad);
-  border-color: transparent;
+.add {
+  justify-self: start;
 }
 
 .inline {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   min-height: 44px;
+  gap: 10px;
 }
 
 .muted,
@@ -557,28 +599,51 @@
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 4px;
+  gap: 0;
 }
 
 .rowCheck {
-  width: 44px;
   height: 44px;
   display: grid;
   place-items: center;
+  width: 38px;
 }
 
-.rowCheck input {
-  width: 20px;
-  height: 20px;
+.row:hover {
+  background: var(--color-sunken);
+}
+
+.row[aria-current] {
+  background: var(--color-sunken);
+  box-shadow: inset var(--pixel) 0 0 var(--color-accent);
+  padding-left: 44px;
+}
+
+.row[aria-current] .rowName {
+  color: var(--color-accent);
+}
+
+/* The hand of an old RPG menu, pointing at the open row. */
+.row[aria-current]::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 32px;
+  height: 32px;
+  margin-top: -16px;
+  background: var(--hand);
+  image-rendering: pixelated;
+  transform: rotate(90deg);
+  animation: point 1s steps(2, jump-none) infinite;
 }
 
 .bulk {
   display: grid;
   gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--color-accent);
-  border-radius: 10px;
-  background: var(--color-raised);
+  background: var(--color-sunken);
+  box-shadow: inset 0 0 0 var(--pixel) var(--color-accent);
+  padding: 14px;
 }
 
 .bulkHead,
@@ -599,25 +664,18 @@
 }
 
 .linkButton {
-  min-height: 44px;
   font: inherit;
   color: var(--color-link);
   background: none;
   border: none;
-  cursor: pointer;
   text-decoration: underline;
+  min-height: 46px;
+  text-underline-offset: 3px;
+  font-size: var(--text-size, 16px);
 }
 
 .danger {
-  min-height: 44px;
-  padding: 0 16px;
-  font: inherit;
-  font-weight: 600;
   color: var(--color-bad);
-  background: var(--color-raised);
-  border: 1px solid var(--color-bad);
-  border-radius: 8px;
-  cursor: pointer;
 }
 
 .danger:disabled {
@@ -629,10 +687,7 @@
   max-height: calc(100vh - 48px);
   padding: 20px;
   color: var(--color-txt);
-  background: var(--color-raised);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  box-shadow: 0 16px 48px var(--color-shadow);
+  border: 0;
 }
 
 .dialog::backdrop {
@@ -650,8 +705,7 @@
   margin: 0 0 12px;
   padding: 8px 8px 8px 28px;
   background: var(--color-sunken);
-  border-radius: 8px;
-  font-size: 0.9rem;
+  font-size: var(--text-size, 16px);
 }
 
 .dialogActions {
@@ -664,13 +718,11 @@
 /* --- keywords, translations ------------------------------------------------------- */
 
 .candidates {
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
   padding: 8px 10px;
+  box-shadow: var(--field-edge);
 }
 
 .candidates summary {
-  cursor: pointer;
   min-height: 32px;
 }
 
@@ -695,6 +747,7 @@
   display: grid;
   gap: 12px;
   max-width: 900px;
+  padding: 18px;
 }
 
 .translationList {
@@ -709,13 +762,7 @@
   display: grid;
   gap: 6px;
   padding: 12px 14px;
-  background: var(--color-raised);
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-}
-
-.translation[data-state='outdated'] {
-  border-color: var(--color-bad);
+  box-shadow: var(--field-edge);
 }
 
 .translationHead {
@@ -731,13 +778,16 @@
   gap: 2px;
 }
 
+.translation[data-state='outdated'] {
+  box-shadow: inset 0 0 0 var(--pixel) var(--color-bad);
+}
+
 .stateBadge {
   margin-left: auto;
-  font-size: 0.75rem;
-  padding: 1px 8px;
-  border-radius: 999px;
-  border: 1px solid currentColor;
   color: var(--color-muted);
+  padding: 0 8px;
+  background: var(--color-sunken);
+  font: var(--text-strong, 600) var(--text-size, 15px)/1.6 var(--font-text);
 }
 
 .stateBadge[data-state='outdated'] {
@@ -756,36 +806,18 @@
 
 .viewToggle {
   display: inline-flex;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.viewToggle button {
-  min-height: 44px;
-  padding: 0 14px;
-  font: inherit;
-  color: var(--color-txt);
-  background: var(--color-raised);
-  border: none;
-  cursor: pointer;
-}
-
-.viewToggle button + button {
-  border-left: 1px solid var(--color-border);
-}
-
-.viewToggle button[aria-pressed='true'] {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-weight: 600;
+  border: 0;
+  overflow: visible;
+  gap: 0;
+  padding-left: 12px;
+  border-left: var(--pixel) dashed var(--color-border);
 }
 
 .cardsView {
   display: grid;
   /* An explicit column that may shrink, or the widest card would set the page width. */
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: 20px;
 }
 
 /* As many 320px columns as fit, down to one full-width column on a phone. */
@@ -795,27 +827,22 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
-  gap: 16px;
   align-items: start;
+  gap: 20px;
 }
 
 .cardCell {
   position: relative;
-  border-radius: 10px;
   /* A card off screen isn't laid out until scrolled near, so hundreds of cards stay fast. */
   content-visibility: auto;
   contain-intrinsic-size: auto 320px;
+  padding: 6px;
+  margin: -6px;
 }
 
 /* The card plus the Editor's checkbox and Editar button, in the Cards view and the graph. */
 .cardFrame {
   position: relative;
-  border-radius: 10px;
-}
-
-.cardFrame[data-checked='true'] {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
 }
 
 .cardCheck {
@@ -824,13 +851,6 @@
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
-  cursor: pointer;
-}
-
-.cardCheck input {
-  width: 20px;
-  height: 20px;
-  cursor: pointer;
 }
 
 .cardTools {
@@ -838,6 +858,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   align-items: start;
+  padding: 14px 16px;
 }
 
 .cardToolsMain {
@@ -878,6 +899,32 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
     align-items: end;
   }
+
+  .cardTools .listTools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    max-width: none;
+  }
+
+  .cardTools .listTools > .input {
+    width: 300px;
+  }
+
+  .cardTools .filterBox {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .cardTools .filters {
+    margin: 0;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 215px;
+    gap: 14px;
+  }
 }
 
 /* Floating over the graph in full screen. */
@@ -887,9 +934,6 @@
   margin-top: 6px;
   min-width: min(300px, 100%);
   padding: 10px;
-  background: var(--color-raised);
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
   justify-items: start;
 }
 
@@ -947,11 +991,6 @@
     min-height: 30px;
   }
 
-  .floatingTools .inline input {
-    width: 14px;
-    height: 14px;
-  }
-
   .floatingTools > .bulk {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -959,6 +998,10 @@
   .floatingTools .bulk > .danger {
     grid-column: auto;
     grid-row: auto;
+  }
+
+  .formTitle {
+    font: 27px/1.15 var(--font-title);
   }
 }
 
@@ -968,7 +1011,6 @@
   align-items: center;
   gap: 8px 20px;
 }
-
 
 .cardActions {
   position: absolute;
@@ -980,15 +1022,9 @@
   z-index: 1;
 }
 
-.cardActions .secondary {
-  min-height: 44px;
-  padding: 0 12px;
-  font-size: 0.85rem;
-}
-
-/* Room for the checkbox and the Editar button in the card's top-right corner. */
-.cardFrame header {
-  padding-right: 136px;
+.cardFrame[data-checked='true'] {
+  outline: var(--pixel) solid var(--color-accent);
+  outline-offset: 6px;
 }
 
 /* In the Cards view the filters sit side by side, so the cards start higher. */
@@ -1001,6 +1037,7 @@
   display: grid;
   gap: 12px;
   max-width: 900px;
+  padding: 18px;
 }
 
 .lookupRows {
@@ -1016,29 +1053,31 @@
   grid-template-columns: 1fr auto auto;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
-  background: var(--color-raised);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
+  box-shadow: var(--field-edge);
+  padding: 6px 14px;
 }
 
 .lookupName {
   min-width: 0;
   overflow-wrap: anywhere;
+  font: var(--text-strong, 600) var(--text-size, 17px)/1.35 var(--font-text);
+}
+
+.lookupName * {
+  font: inherit;
 }
 
 .lookupUses {
   display: block;
-  font-size: 0.8rem;
   color: var(--color-muted);
+  font: var(--text-size, 15px)/1.5 var(--font-text);
 }
 
 .lookupForm {
   display: grid;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--color-accent);
-  border-radius: 10px;
+  box-shadow: var(--field-edge);
 }
 
 /* A new name typed where the dropdown was. */
@@ -1067,19 +1106,73 @@
   gap: 6px;
 }
 
-.listPicker button {
-  min-height: 44px;
-  padding: 0 14px;
-  font: inherit;
-  color: var(--color-txt);
-  background: var(--color-raised);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  cursor: pointer;
-}
-
 .listPicker button[aria-pressed='true'] {
   background: var(--color-accent);
   color: var(--color-on-accent);
-  font-weight: 600;
+}
+
+.label {
+  color: var(--color-txt);
+  font: var(--text-strong, 600) var(--text-size, 15px)/1.4 var(--font-text);
+}
+
+/* White on a light window needs an outline. */
+:global(:root[data-theme='light']) .row[aria-current]::before {
+  filter: drop-shadow(2px 0 0 #1a1a2a) drop-shadow(-2px 0 0 #1a1a2a) drop-shadow(0 2px 0 #1a1a2a) drop-shadow(0 -2px 0 #1a1a2a);
+}
+
+/* --- room for the tabs --------------------------------------------------------------- */
+
+/* The serif font is the narrowest, so the others sit a bit closer to fit on one line. */
+:global(:root:is([data-font='pixel'], [data-font='sans'])) .toolbar {
+  gap: 4px 6px;
+  padding-inline: 8px;
+}
+
+:global(:root[data-font='sans']) .toolbar button {
+  font-size: 15px;
+}
+
+:global(:root[data-font='sans']) :is(.rowName, .lookupName) {
+  font-size: 16px;
+}
+
+:global(:root[data-font='sans']) .rowMeta {
+  font-size: 14px;
+}
+
+/* On a medium window the views are only symbols, and the types only words or only symbols. */
+@media (min-width: 1000px) and (max-width: 1720px) {
+  .viewToggle .tabName,
+  :global(:root[data-icons='only']) .typeTab:not([aria-selected='true']) .tabName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  :global(:root[data-icons='names']) .typeTab i {
+    display: none;
+  }
+}
+
+/* --- motion ---------------------------------------------------------------------------- */
+
+@keyframes come-in {
+  0%, 35% { opacity: 0; visibility: hidden; }
+  36% { visibility: visible; }
+  100% { opacity: 1; visibility: visible; }
+}
+
+@keyframes point {
+  from { translate: 0; }
+  to { translate: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar > :not(.types),
+  .row[aria-current]::before {
+    animation: none;
+  }
 }

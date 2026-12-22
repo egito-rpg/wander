@@ -21,6 +21,7 @@ import '@xyflow/react/dist/style.css';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { inLanguage, type Skill } from '@wander/rules';
 import { useContent } from '../ContentProvider.tsx';
+import { Crest } from '../icons/GameIcons.tsx';
 import { useLanguage } from '../i18n/LanguageProvider.tsx';
 import { SkillCard } from '../cards/cards.tsx';
 import { GRAPH_GAP, layoutGraph, type Size } from './graph.ts';
@@ -34,7 +35,7 @@ const UNMEASURED: Size = { width: GRAPH_CARD_WIDTH, height: 300 };
 const MARGIN = 24;
 
 type CardNode = Node<{ card: ReactNode }, 'card'>;
-type BandNode = Node<{ label: string }, 'band'>;
+type BandNode = Node<{ id: string; name: string }, 'band'>;
 
 function CardNodeView({ data }: NodeProps<CardNode>) {
   return (
@@ -47,7 +48,7 @@ function CardNodeView({ data }: NodeProps<CardNode>) {
 }
 
 function BandNodeView({ data }: NodeProps<BandNode>) {
-  return <h3 className={styles.band}>{data.label}</h3>;
+  return <h3 className={styles.band}><Crest id={data.id} size="large" />{data.id} · {data.name}</h3>;
 }
 
 const nodeTypes = { card: CardNodeView, band: BandNodeView };
@@ -114,7 +115,7 @@ function Graph({ skills, renderCard = (skill) => <SkillCard skill={skill} />, fu
     const bands: BandNode[] = layout.bands.map((b) => {
       const d = content.discipline.find((x) => x.id === b.discipline);
       const name = d ? inLanguage(content, language, { tab: 'Disciplines', id: d.id, field: 'name' }, d.name, d.name_en) : b.discipline;
-      return { id: `band:${b.discipline}`, type: 'band', position: { x: b.x, y: b.y }, selectable: false, data: { label: `${b.discipline} · ${name}` } };
+      return { id: `band:${b.discipline}`, type: 'band', position: { x: b.x, y: b.y }, selectable: false, data: { id: b.discipline, name } };
     });
     return [...bands, ...cards];
   }, [layout, sizes, measured, skills, renderCard, content, language]);

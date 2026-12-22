@@ -5,7 +5,8 @@
   "description": "Wander's React components: theme, language, cards, keyword popovers, the skill tree.",
   "exports": {
     ".": "./src/index.ts",
-    "./theme": "./src/theme.ts"
+    "./theme": "./src/theme.ts",
+    "./base.css": "./src/base.css"
   },
   "dependencies": {
     "@radix-ui/react-popover": "1.3.1",

@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'vitest';
-import { THEMES, type ColorName } from './theme.ts';
+import { expect, test } from 'vitest';
+import { blockColors } from './blockColors.ts';
+import { THEMES, type ColorName, type Palette, type ThemeName } from './theme.ts';
 
 /** WCAG 2.2 relative luminance and contrast ratio (https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio). */
 function luminance(hex: string) {
@@ -14,22 +15,39 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-/** Text color, the backgrounds it sits on, and the ratio it needs (4.5 for body text, AA). */
-const PAIRS: [ColorName, ColorName[], number][] = [
-  ['txt', ['bg', 'raised', 'sunken'], 7],
-  ['muted', ['bg', 'raised', 'sunken'], 4.5],
-  ['accent', ['bg', 'raised', 'sunken'], 4.5],
-  ['link', ['bg', 'raised', 'sunken'], 4.5],
-  ['good', ['raised', 'sunken'], 4.5],
-  ['bad', ['raised', 'sunken'], 4.5],
-  ['warn', ['raised', 'sunken'], 4.5],
+/** What text sits on: the top and bottom of a window, and a field or button inside it. Nothing is written straight on the page. */
+const BACKGROUNDS = ['windowTop', 'windowBottom', 'sunken'] as const satisfies ColorName[];
+
+/** Text color, what it sits on, and the ratio it needs (4.5 for body text, AA). */
+const PAIRS: [ColorName, readonly ColorName[], number][] = [
+  ['txt', BACKGROUNDS, 7],
+  ['heading', BACKGROUNDS, 7],
+  ['muted', BACKGROUNDS, 4.5],
+  ['accent', BACKGROUNDS, 4.5],
+  ['link', BACKGROUNDS, 4.5],
+  ['good', BACKGROUNDS, 4.5],
+  ['bad', BACKGROUNDS, 4.5],
+  ['warn', BACKGROUNDS, 4.5],
+  ['txt', ['raised'], 7],
   ['onAccent', ['accent'], 4.5],
 ];
 
-describe.each(Object.entries(THEMES))('the %s palette', (_, palette) => {
-  test.each(PAIRS)('%s reads on its backgrounds', (text, backgrounds, minimum) => {
+const themes = Object.entries(THEMES) as [ThemeName, Palette][];
+
+function expectReadable(palette: Palette, note = '') {
+  for (const [text, backgrounds, minimum] of PAIRS) {
     for (const background of backgrounds) {
-      expect(contrast(palette[text], palette[background]), `${text} on ${background}`).toBeGreaterThanOrEqual(minimum);
+      expect(contrast(palette[text], palette[background]), `${text} on ${background} ${note}`).toBeGreaterThanOrEqual(minimum);
     }
-  });
+  }
+}
+
+test.each(themes)('text reads on the %s theme', (_, palette) => expectReadable(palette));
+
+test.each(themes)('text reads on the %s theme with any block color from Aparência', (theme, palette) => {
+  for (let hue = 0; hue < 360; hue += 10) {
+    for (const amount of [0, 25, 50, 75, 100]) {
+      expectReadable({ ...palette, ...blockColors({ hue, amount }, theme) }, `(hue ${hue}, intensity ${amount})`);
+    }
+  }
 });

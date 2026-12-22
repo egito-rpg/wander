@@ -87,7 +87,7 @@ export function GalleryNoData() {
   return (
     <main className={styles.page}>
       <Header />
-      <p>{t('gallery.noData')}</p>
+      <p className={styles.source}>{t('gallery.noData')}</p>
     </main>
   );
 }

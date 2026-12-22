@@ -6,7 +6,7 @@
  */
 import { Fragment, memo, useId, useState } from 'react';
 import { englishKey, type Field, type Tables } from '@wander/content';
-import { useLanguage } from '@wander/ui';
+import { NamedIcon, useLanguage } from '@wander/ui';
 import type { ChildRow, Children } from '../adapters/sheets/adapter.ts';
 import type { CellValue } from '../adapters/sheets/transport.ts';
 import { columnsOf, nextChildId } from './draft.ts';
@@ -147,7 +147,7 @@ function TagsInput({ id, value, options, onChange, canCreate, onCreate }: {
     <div className={styles.tags}>
       {tags.map((tag) => (
         <span key={tag} className={styles.tag}>
-          {tag}
+          <NamedIcon name={tag} />{tag}
           <button type="button" aria-label={`${t('editor.removeRow')} ${tag}`} onClick={() => set(tags.filter((x) => x !== tag))}>×</button>
         </span>
       ))}

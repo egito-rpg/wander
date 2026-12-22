@@ -2,7 +2,7 @@
  * One card per content type: how a skill, condition, trait or keyword looks in the
  * compendium, the Editor's preview and the skill tree. Every text goes through the
  * chosen language (hand-written English, then the automatic translation, then
- * Portuguese), and every cost and requirement through @wander/rules' formatters.
+ * Portuguese). Costs, stats, tags and statuses come with their symbols (icons/GameIcons.tsx).
  *
  * Skills and traits also say what inspired them (and, as a joke, what they were "stolen"
  * from: game mechanics can't be stolen). Their designer notes show behind a button, but
@@ -10,40 +10,54 @@
  */
 import type { ReactNode } from 'react';
 import {
-  costsOf, formatCost, formatSkillRequirements, formatStatRequirements, inLanguage, levelGroups, levelPd, signedPd, skillGroups, statGroups, traitKind,
+  costsOf, formatSkillRequirements, inLanguage, levelGroups, levelPd, signedPd, skillGroups, statGroups, traitKind,
   translateName, type Condition, type Discipline, type Keyword, type Modifier, type Skill, type Status, type Trait,
 } from '@wander/rules';
 import { useContent } from '../ContentProvider.tsx';
+import { CastTime, Costs, Crest, StatIcon, StatRequirements, StatusIcon, Tag } from '../icons/GameIcons.tsx';
+import { Icon } from '../icons/Icon.tsx';
+import { SkillSlot, Slot } from '../icons/Slot.tsx';
 import { useLanguage } from '../i18n/LanguageProvider.tsx';
-import type { MessageKey } from '../i18n/messages.ts';
 import { RichText } from '../RichText.tsx';
 import styles from './cards.module.css';
 
-function Card({ title, subtitle, status, children }: { title: string; subtitle?: ReactNode; status?: Status; children: ReactNode }) {
+function Card({ slot, title, subtitle, status, children }: { slot: ReactNode; title: string; subtitle: ReactNode; status: Status; children: ReactNode }) {
   const { t } = useLanguage();
   return (
     <article className={styles.card}>
       <header className={styles.header}>
+        {slot}
         <h3 className={styles.title}>{title}</h3>
-        {status && status !== 'official' && <span className={styles.badge} data-status={status}>{t(`status.${status}` as MessageKey)}</span>}
-        {subtitle && <div className={styles.subtitle}>{subtitle}</div>}
+        {status !== 'official' && <span className={styles.badge} data-status={status}><StatusIcon status={status} before /><span className={styles.badgeName}>{t(`status.${status}`)}</span></span>}
+        <div className={styles.subtitle}>{subtitle}</div>
       </header>
       {children}
     </article>
   );
 }
 
-function Facts({ items }: { items: [string, ReactNode][] }) {
-  const shown = items.filter(([, value]) => value !== '' && value !== null);
-  if (!shown.length) return null;
+/** What using a skill takes and what having it requires, as two blocks. A skill that requires nothing has only the first. */
+function SkillFacts({ skill }: { skill: Skill }) {
+  const content = useContent();
+  const { language, t } = useLanguage();
+  const costs = costsOf(skill);
+  const stats = statGroups(skill);
+  const skills = formatSkillRequirements(skillGroups(skill), content, language);
   return (
     <dl className={styles.facts}>
-      {shown.map(([label, value]) => (
-        <div key={label} className={styles.fact}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
+      <div>
+        <dt>{t('card.cost')}</dt>
+        {skill.cast_time && <dd><CastTime name={skill.cast_time} size="large" /></dd>}
+        {costs.length > 0 && <dd><Costs costs={costs} size="large" /></dd>}
+        {!skill.cast_time && !costs.length && <dd>{t('card.noCost')}</dd>}
+      </div>
+      {(stats.length > 0 || skills) && (
+        <div>
+          <dt>{t('card.requirements')}</dt>
+          {stats.length > 0 && <dd><StatRequirements groups={stats} size="large" /></dd>}
+          {skills && <dd>{skills}</dd>}
         </div>
-      ))}
+      )}
     </dl>
   );
 }
@@ -59,7 +73,7 @@ function Modifiers({ modifiers }: { modifiers: Modifier[] }) {
         const name = stat ? (language === 'en' ? stat.abbr_en || stat.abbr_pt : stat.abbr_pt) : m.stat;
         return (
           <li key={i} data-sign={m.value >= 0 ? 'up' : 'down'}>
-            {stat?.emoji} {name} {m.value >= 0 ? `+${m.value}` : `−${Math.abs(m.value)}`}
+            <StatIcon code={m.stat} size="text" before /> {name} {m.value >= 0 ? `+${m.value}` : `−${Math.abs(m.value)}`}
             {m.temporary && <span className={styles.note}> ({t('card.temporary')})</span>}
           </li>
         );
@@ -106,24 +120,17 @@ export function SkillCard({ skill, notes }: { skill: Skill; notes?: NotesControl
   const at = (field: string) => ({ tab: 'Skills' as const, id: skill.id, field });
   const discipline = content.discipline.find((d) => d.id === skill.discipline_id);
   const disciplineName = discipline ? inLanguage(content, language, { tab: 'Disciplines', id: discipline.id, field: 'name' }, discipline.name, discipline.name_en) : skill.discipline_id;
-  const cost = formatCost(costsOf(skill), content, language);
   return (
     <Card
+      slot={<SkillSlot skill={skill} size="card" />}
       title={inLanguage(content, language, at('name'), skill.name, skill.name_en)}
       status={skill.status}
-      subtitle={<>{disciplineName} · {t('card.level', { level: skill.level ?? '?' })} · <span className={styles.id}>{skill.id}</span></>}
+      subtitle={<><Crest id={skill.discipline_id} />{disciplineName} · {t('card.level', { level: skill.level ?? '?' })} · <span className={styles.id}>{skill.id}</span></>}
     >
-      <Facts
-        items={[
-          [t('card.castTime'), skill.cast_time && translateName(content, 'CastTimes', skill.cast_time, language)],
-          [t('card.cost'), cost || t('card.noCost')],
-          [t('card.stats'), formatStatRequirements(statGroups(skill), content, { language })],
-          [t('card.skills'), formatSkillRequirements(skillGroups(skill), content, language)],
-        ]}
-      />
+      <SkillFacts skill={skill} />
       {skill.categories.length > 0 && (
         <ul className={styles.tags} aria-label={t('card.categories')}>
-          {skill.categories.map((c) => <li key={c}>{translateName(content, 'Categories', c, language)}</li>)}
+          {skill.categories.map((c) => <li key={c}><Tag name={c} /></li>)}
         </ul>
       )}
       <p className={styles.description}>
@@ -142,7 +149,7 @@ export function ConditionCard({ condition }: { condition: Condition }) {
   const { language, t } = useLanguage();
   const at = (field: string) => ({ tab: 'Conditions' as const, id: condition.id, field });
   return (
-    <Card title={inLanguage(content, language, at('name'), condition.name, condition.name_en)} status={condition.status} subtitle={<span className={styles.id}>{condition.id}</span>}>
+    <Card slot={<Slot type="condition" id={condition.id} name={condition.name} size="card" />} title={inLanguage(content, language, at('name'), condition.name, condition.name_en)} status={condition.status} subtitle={<span className={styles.id}>{condition.id}</span>}>
       {condition.description && (
         <p className={styles.description}>
           <RichText text={inLanguage(content, language, at('description'), condition.description, condition.description_en)} exclude={condition.id} />
@@ -170,7 +177,7 @@ export function TraitCard({ trait, notes }: { trait: Trait; notes?: NotesControl
     return `${other ? inLanguage(content, language, { tab: 'Traits', id: other.id, field: 'name' }, other.name, other.name_en) : level.trait_id} ${tierName(level.tier)}`;
   };
   return (
-    <Card title={name} status={trait.status} subtitle={<span className={styles.id}>{trait.id}</span>}>
+    <Card slot={<Slot type="trait" id={trait.id} name={trait.name} size="card" />} title={name} status={trait.status} subtitle={<span className={styles.id}>{trait.id}</span>}>
       <ol className={styles.levels}>
         {trait.levels.map((level) => {
           const pd = levelPd(content, level);
@@ -180,7 +187,7 @@ export function TraitCard({ trait, notes }: { trait: Trait; notes?: NotesControl
             <li key={level.id} className={styles.level} data-kind={kind}>
               <div className={styles.levelHead}>
                 {/* "Péssimo (+2 PD)": the PD the level gives, negative when it costs. */}
-                <strong>{tierName(level.tier)}{pd !== null && ` (${t('trait.pd', { cost: signedPd(pd) })})`}</strong>
+                <strong>{kind !== 'neutral' && <Icon name={kind === 'complicacao' ? 'down' : 'up'} size="text" before />}{tierName(level.tier)}{pd !== null && ` (${t('trait.pd', { cost: signedPd(pd) })})`}</strong>
                 <span className={styles.note}>{t(`trait.${kind}`)}</span>
               </div>
               {requires.length > 0 && <div className={styles.requires}>{t('card.requires', { levels: requires.join(', ') })}</div>}
@@ -206,7 +213,7 @@ export function KeywordCard({ keyword }: { keyword: Keyword }) {
   const variants = en && keyword.name_en ? keyword.variants_en : keyword.variants_pt;
   const url = (en && keyword.url_en) || keyword.url_pt;
   return (
-    <Card title={(en && keyword.name_en) || keyword.name_pt} status={keyword.status} subtitle={<span className={styles.id}>{keyword.id}</span>}>
+    <Card slot={<Slot type="keyword" id={keyword.id} name={keyword.name_pt} size="card" />} title={(en && keyword.name_en) || keyword.name_pt} status={keyword.status} subtitle={<span className={styles.id}>{keyword.id}</span>}>
       {variants.length > 0 && <div className={styles.note}>{t('card.variants', { variants: variants.join(', ') })}</div>}
       <p className={styles.description}>
         <RichText text={(en && keyword.description_en) || keyword.description_pt} exclude={keyword.id} />
@@ -223,7 +230,7 @@ export function DisciplineCard({ discipline }: { discipline: Discipline }) {
   const { language } = useLanguage();
   const at = (field: string) => ({ tab: 'Disciplines' as const, id: discipline.id, field });
   return (
-    <Card title={inLanguage(content, language, at('name'), discipline.name, discipline.name_en)} status={discipline.status} subtitle={<><span className={styles.id}>{discipline.id}</span> · {discipline.source}</>}>
+    <Card slot={<Slot type="discipline" id={discipline.id} name={discipline.name} size="card" />} title={inLanguage(content, language, at('name'), discipline.name, discipline.name_en)} status={discipline.status} subtitle={<><span className={styles.id}>{discipline.id}</span> · {discipline.source}</>}>
       {discipline.description && (
         <p className={styles.description}>
           <RichText text={inLanguage(content, language, at('description'), discipline.description, discipline.description_en)} />

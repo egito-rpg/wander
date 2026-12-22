@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { nextVersion, type Tables } from '@wander/content';
-import { useLanguage } from '@wander/ui';
+import { Icon, useLanguage } from '@wander/ui';
 import { useEditorData } from './EditorData.tsx';
 import styles from './editor.module.css';
 
@@ -15,7 +15,7 @@ export function PublishButton({ tables }: { tables: Tables }) {
   const [done, setDone] = useState<string | null>(null);
   return (
     <>
-      <button type="button" className={styles.secondary} onClick={() => setOpen(true)}>{t('editor.publish')}</button>
+      <button type="button" className={styles.secondary} onClick={() => setOpen(true)}><Icon name="scroll" />{t('editor.publish')}</button>
       {done && <span className={styles.status} role="status">{t('editor.published', { version: done })}</span>}
       {open && <PublishDialog tables={tables} onClose={(version) => { setOpen(false); if (version) setDone(version); }} />}
     </>

@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import type { ContentType, Field, Tables } from '@wander/content';
-import { useLanguage } from '@wander/ui';
+import { Icon, useLanguage } from '@wander/ui';
 import { Options } from './fields.tsx';
 import { optionsFor } from './options.ts';
 import { activeFilters, type Filters } from './filters.ts';
@@ -61,7 +61,7 @@ export function ListTools({ type, tables, filters, onFilters, count, onCreate }:
     <div className={styles.listTools}>
       <SearchBox filters={filters} onFilters={onFilters} />
       <details className={styles.filterBox} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary><FilterLabel filters={filters} /></summary>
+        <summary><Icon name="lens" /><FilterLabel filters={filters} /></summary>
         <FilterSelects type={type} tables={tables} filters={filters} onFilters={onFilters} />
       </details>
       <div className={styles.listActions}>
