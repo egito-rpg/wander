@@ -46,7 +46,6 @@
   "gallery.noData": "No data: run npm run migrate to generate tools/migration/output.",
   "nav.gallery": "Gallery",
   "nav.editor": "Editor",
-  "auth.signIn": "Sign in with Google",
   "auth.signOut": "Sign out",
   "auth.error": "Couldn't sign in: {message}",
   "editor.soon": "The Editor arrives in M7. For now this page only confirms your account is an admin.",

@@ -53,6 +53,15 @@
   cursor: pointer;
 }
 
+/* Google draws the button in a light iframe, which the dark theme would otherwise put on a
+   white box. */
+.google {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color-scheme: light;
+}
+
 .error {
   flex-basis: 100%;
   margin: 0;

@@ -10,6 +10,7 @@ import type { Session } from '@supabase/supabase-js';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLanguage, useTheme } from '@wander/ui';
 import { AuthContext, type Profile } from '../contexts.ts';
+import type { GoogleCredential } from './google.ts';
 import { supabase } from './supabase.ts';
 
 export type { Profile };
@@ -68,12 +69,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.from('profiles').update({ language, theme }).eq('id', userId).then(({ error: failure }) => failure && setError(failure.message));
   }, [userId, profile, language, theme]);
 
-  const signIn = useCallback(async () => {
-    const { error: failure } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}` },
-    });
-    if (failure) setError(failure.message);
+  const signIn = useCallback(async ({ token, nonce }: GoogleCredential) => {
+    const { error: failure } = await supabase.auth.signInWithIdToken({ provider: 'google', token, nonce });
+    setError(failure?.message ?? null);
+    return !failure;
   }, []);
 
   const signOut = useCallback(async () => {

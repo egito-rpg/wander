@@ -58,6 +58,10 @@ Security) lives in [egito-backend](https://github.com/Roger-Egito/egito-backend)
 Wander shares with my portfolio's admin panel. Its README covers pushing the migrations,
 making an account admin and adding someone to the Alpha group.
 
+**Google sign-in.** The page shows Google's own button, so each address the app runs at has to
+be in the sign-in client's Authorized JavaScript origins (for a local run, both
+`http://localhost` and `http://localhost:5173`).
+
 **Sheet script.** Log in with `npx @google/clasp login`, turn on the Apps Script API in
 your Google account, then push with `npm run push -w sheet-script`. In the sheet, run
 "Wander > Ativar backup semanal" once.

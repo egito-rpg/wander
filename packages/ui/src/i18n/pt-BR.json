@@ -46,7 +46,6 @@
   "gallery.noData": "Sem dados: rode npm run migrate para gerar tools/migration/output.",
   "nav.gallery": "Galeria",
   "nav.editor": "Editor",
-  "auth.signIn": "Entrar com Google",
   "auth.signOut": "Sair",
   "auth.error": "Não foi possível entrar: {message}",
   "editor.soon": "O Editor chega no M7. Por enquanto, esta página só confirma que sua conta é de administrador.",

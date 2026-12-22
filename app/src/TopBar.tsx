@@ -6,11 +6,12 @@
 import { NavLink } from 'react-router';
 import { LanguageToggle, ThemeToggle, useLanguage } from '@wander/ui';
 import { useAuth } from './auth/AuthProvider.tsx';
+import { GoogleButton } from './auth/GoogleButton.tsx';
 import styles from './TopBar.module.css';
 
 export function TopBar() {
   const { t } = useLanguage();
-  const { loading, session, profile, error, signIn, signOut } = useAuth();
+  const { loading, session, profile, error, signOut } = useAuth();
   return (
     <header className={styles.bar}>
       <NavLink to="/" className={styles.brand}>Wander</NavLink>
@@ -27,7 +28,7 @@ export function TopBar() {
             {t('auth.signOut')}
           </button>
         ) : (
-          <button type="button" className={styles.button} onClick={signIn}>{t('auth.signIn')}</button>
+          <GoogleButton />
         ))}
       </div>
       {error && <p className={styles.error} role="alert">{t('auth.error', { message: error })}</p>}

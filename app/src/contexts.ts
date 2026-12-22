@@ -8,6 +8,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext } from 'react';
 import type { Tables } from '@wander/content';
 import type { SheetsAdapter } from './adapters/sheets/adapter.ts';
+import type { GoogleCredential } from './auth/google.ts';
 
 export interface Profile {
   display_name: string;
@@ -22,7 +23,8 @@ export interface AuthState {
   session: Session | null;
   profile: Profile | null;
   error: string | null;
-  signIn: () => Promise<void>;
+  /** Starts a session from Google's button. False if Supabase refused it, with the reason in `error`. */
+  signIn: (credential: GoogleCredential) => Promise<boolean>;
   signOut: () => Promise<void>;
 }
 

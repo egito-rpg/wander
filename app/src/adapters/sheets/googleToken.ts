@@ -5,54 +5,16 @@
  * an hour). The first request has to come from a click: browsers block the popup
  * otherwise.
  */
+import { loadGoogle } from '../../auth/google.ts';
+
 const SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
-const SCRIPT = 'https://accounts.google.com/gsi/client';
-
-interface TokenResponse {
-  access_token?: string;
-  expires_in?: number;
-  error?: string;
-  error_description?: string;
-}
-interface TokenClient {
-  requestAccessToken(options?: { prompt?: string }): void;
-}
-declare global {
-  interface Window {
-    google?: {
-      accounts: {
-        oauth2: {
-          initTokenClient(config: {
-            client_id: string;
-            scope: string;
-            callback: (response: TokenResponse) => void;
-            error_callback?: (error: { type: string; message?: string }) => void;
-          }): TokenClient;
-        };
-      };
-    };
-  }
-}
-
-let loading: Promise<void> | null = null;
-function loadScript() {
-  loading ??= new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = SCRIPT;
-    script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error('Google sign-in script did not load'));
-    document.head.appendChild(script);
-  });
-  return loading;
-}
 
 export function googleSheetsToken(clientId: string) {
   let token: { value: string; expires: number } | null = null;
   let pending: Promise<string> | null = null;
 
   function request(): Promise<string> {
-    pending ??= loadScript().then(
+    pending ??= loadGoogle().then(
       () =>
         new Promise<string>((resolve, reject) => {
           const client = window.google!.accounts.oauth2.initTokenClient({
