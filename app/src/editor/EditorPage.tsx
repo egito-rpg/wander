@@ -12,7 +12,7 @@ import { useBlocker } from 'react-router';
 import { englishKey, validate, type ContentType, type Field, type Problem, type Tables } from '@wander/content';
 import { loadContent, type Status } from '@wander/rules';
 import {
-  ConditionCard, ContentProvider, DisciplineCard, Icon, KeywordCard, SkillCard, SkillSlot, SkillTree, Slot, StatusIcon, TabIcon, TraitCard, useLanguage,
+  ContentProvider, Icon, SkillSlot, SkillTree, Slot, StatusIcon, TabIcon, useLanguage,
 } from '@wander/ui';
 import { CONTENT_TYPES } from '@wander/content';
 import { scrollToContent } from '../camp/scroll.ts';
@@ -24,7 +24,7 @@ import { EditorDataProvider, useEditorData } from './EditorData.tsx';
 import { offlineAdapter } from './offline.ts';
 import { changedValues, childrenChanged, draftFrom, emptyDraft, isDirty, mergeDraft, PENDING_ID, problemsFor, typeById, type Draft } from './draft.ts';
 import { SelectionTools } from './bulk.tsx';
-import { toggled, useOpenNotes } from './CardFrame.tsx';
+import { cardFor, toggled, useOpenNotes } from './CardFrame.tsx';
 import { CardsView } from './CardsView.tsx';
 import { GraphView } from './GraphView.tsx';
 import { useHeightVariable, useSettled, useStableCallback } from './hooks.ts';
@@ -412,7 +412,7 @@ const List = memo(function List({ type, tables, problems, filters, onFilters, ch
 /** A row's picture or symbol, from the sheet's raw values. */
 function RowSlot({ type, row, sparkle }: { type: ContentType; row: RowValues; sparkle: boolean }) {
   const id = text(row.id);
-  if (type.id !== 'skill') return <Slot type={type.id} id={id} name={text(row[type.nameKey])} size="row" sparkle={sparkle} />;
+  if (type.id !== 'skill') return <Slot type={type.id} id={id} name={text(type.id === 'equipment' ? row.category : row[type.nameKey])} size="row" sparkle={sparkle} />;
   const categories = text(row.categories).split(',').map((tag) => tag.trim());
   return <SkillSlot skill={{ id, categories, discipline_id: text(row.discipline_id) }} size="row" sparkle={sparkle} />;
 }
@@ -507,27 +507,9 @@ function Preview({ type, tables, draft }: { type: ContentType; tables: Tables; d
   const { t } = useLanguage();
   const content = useMemo(() => loadContent(mergeDraft(tables, type, draft), { includeDeleted: true }), [tables, type, draft]);
   const id = text(draft.values.id);
-  let card = null;
-  if (type.id === 'skill') {
-    const skill = content.skillsById.get(id);
-    card = skill && (
-      <>
-        <SkillCard skill={skill} />
-        {skill.discipline_id && <div className={styles.miniTree}><SkillTree disciplineId={skill.discipline_id} selected={id} follow /></div>}
-      </>
-    );
-  } else if (type.id === 'condition') {
-    const c = content.condition.find((x) => x.id === id);
-    card = c && <ConditionCard condition={c} />;
-  } else if (type.id === 'trait') {
-    const tr = content.trait.find((x) => x.id === id);
-    card = tr && <TraitCard trait={tr} />;
-  } else if (type.id === 'keyword') {
-    const k = content.keyword.find((x) => x.id === id);
-    card = k && <KeywordCard keyword={k} />;
-  } else {
-    const d = content.discipline.find((x) => x.id === id);
-    card = d && <DisciplineCard discipline={d} />;
-  }
-  return <ContentProvider content={content}>{card ?? <p className={styles.empty}>{t('editor.saveFirst')}</p>}</ContentProvider>;
+  const card = cardFor(type, content, id);
+  const discipline = type.id === 'skill' && text(draft.values.discipline_id);
+  return <ContentProvider content={content}>{card ?? <p className={styles.empty}>{t('editor.saveFirst')}</p>}
+    {card && discipline && <div className={styles.miniTree}><SkillTree disciplineId={discipline} selected={id} follow /></div>}
+  </ContentProvider>;
 }

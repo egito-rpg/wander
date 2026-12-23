@@ -60,7 +60,8 @@ function finderFor(content: Content, language: Language): Finder {
   finders.set(content, byLanguage);
   const known = byLanguage.get(language);
   if (known) return known;
-  const stats = new Map(content.stats.map((s) => [(language === 'en' && s.abbr_en) || s.abbr_pt, s.code]));
+  // "Qualquer" is a common word, so the row that stands for any stat isn't looked for.
+  const stats = new Map(content.stats.filter((s) => s.type !== 'any').map((s) => [(language === 'en' && s.abbr_en) || s.abbr_pt, s.code]));
   // The automatic translations shorten Spirit to SP, not to its real SPI.
   if (language === 'en') stats.set('SP', 'ESP');
   const longestFirst = [...stats.keys()].sort((a, b) => b.length - a.length).map(escape);

@@ -6,6 +6,7 @@ import { Fragment } from 'react';
 import { inLanguage, translateName, type Cost, type Status, type StatRequirement } from '@wander/rules';
 import { useContent } from '../ContentProvider.tsx';
 import { useLanguage } from '../i18n/LanguageProvider.tsx';
+import { ScaledNumber } from '../ScaledNumber.tsx';
 import { Icon, Together, Word, type IconSize } from './Icon.tsx';
 import { disciplineIcon, iconOf, statIcon, statusIcon, TAB_ICONS } from './meanings.ts';
 import styles from './GameIcons.module.css';
@@ -35,14 +36,18 @@ export function StatIcon({ code, size = 'small', before }: { code: string; size?
   return <Icon name={icon} size={size} before={before} tip={language === 'en' ? stat.name_en || stat.name_pt : stat.name_pt} />;
 }
 
-/** "5 ESP", "(5 FÍS ou 5 TÉC) 5 INS". Each inner list is a group where any one is enough. */
-export function StatRequirements({ groups, size }: { groups: StatRequirement[][]; size?: IconSize }) {
+/** "ESP", hidden next to its symbol in "Só símbolos". */
+export function StatAbbr({ code }: { code: string }) {
   const content = useContent();
-  const { language, t } = useLanguage();
-  const abbr = (code: string) => {
-    const stat = content.stats.find((s) => s.code === code);
-    return stat ? (language === 'en' && stat.abbr_en) || stat.abbr_pt : code;
-  };
+  const { language } = useLanguage();
+  const stat = content.stats.find((s) => s.code === code);
+  return <Word>{stat ? (language === 'en' && stat.abbr_en) || stat.abbr_pt : code}</Word>;
+}
+
+/** "5 ESP", "(5 FÍS ou 5 TÉC) 5 INS". Each inner list is a group where any one is enough. `level`: a weapon's, which multiplies them. */
+export function StatRequirements({ groups, size, level }: { groups: StatRequirement[][]; size?: IconSize; level?: number }) {
+  const content = useContent();
+  const { t } = useLanguage();
   return groups.map((group, g) => {
     const boxed = group.length > 1 && groups.length > 1;
     return (
@@ -51,7 +56,7 @@ export function StatRequirements({ groups, size }: { groups: StatRequirement[][]
         {group.map(({ stat, value }, i) => (
           <Fragment key={i}>
             {i > 0 && ` ${t('card.or')} `}
-            <Together><StatIcon code={stat} size={size} />{value} <Word>{abbr(stat)}</Word></Together>
+            <Together><StatIcon code={stat} size={size} />{level ? <ScaledNumber each={value}>{value * level}</ScaledNumber> : value} <StatAbbr code={stat} /></Together>
           </Fragment>
         ))}
         {boxed && ')'}

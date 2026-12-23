@@ -61,6 +61,8 @@ export const dark = {
   bad: '#ffb3a5',
   /** A draft or playtest badge. */
   warn: '#f4c878',
+  /** A number that grows with the weapon's level. */
+  scaled: '#9be3d6',
 
   /* ── overlays ──────────────────────────────────────────────────────────────── */
 
@@ -92,6 +94,7 @@ export const light: Palette = {
   good: '#1d6632',
   bad: '#9c2a1a',
   warn: '#7c4a00',
+  scaled: '#0a5a5e',
 
   backdrop: 'rgb(30 30 60 / 0.5)',
 };

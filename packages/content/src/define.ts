@@ -36,6 +36,8 @@ interface FieldBase {
    * and the Alpha group's snapshot keep it.
    */
   designer?: boolean;
+  /** Balance numbers (points): left out of every snapshot, the Alpha group's included. Only the Editor has them. */
+  secret?: boolean;
 }
 
 export type Field = FieldBase &
@@ -62,6 +64,8 @@ export type Field = FieldBase &
         fields: readonly Field[];
         /** Exactly one of these columns must be filled in each child row. */
         oneOf?: readonly string[];
+        /** What the button for another box of rows says, when the rows aren't requirements. */
+        addLabel?: Label;
       }
     /** Rows in Modifiers whose origin_id is this row's ID. */
     | { type: 'modifiers' }

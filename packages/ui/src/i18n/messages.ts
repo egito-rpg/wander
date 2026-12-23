@@ -27,6 +27,10 @@ export function interpolate(message: string, vars: Record<string, string | numbe
   return message.replace(/\{(\w+)\}/g, (whole, name: string) => (name in vars ? String(vars[name]) : whole));
 }
 
+/** "0,5" or "0.5". `signed` puts a + before a positive number. */
+export const formatNumber = (value: number, language: Language, signed = false) =>
+  new Intl.NumberFormat(language === 'pt' ? 'pt-BR' : 'en-US', { signDisplay: signed ? 'exceptZero' : 'auto' }).format(value).replace('-', '−');
+
 /** The remembered choice, else the browser's languages, else Portuguese. */
 export function initialLanguage(): Language {
   try {

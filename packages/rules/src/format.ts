@@ -105,15 +105,17 @@ export function formatSkillRequirements(groups: SkillRequirementOption[][], cont
 /** PD with its sign, as the sheets write it: "+2" for PD gained, "−1" for PD spent, "0". */
 export const signedPd = (pd: number) => (pd > 0 ? `+${pd}` : pd < 0 ? `−${-pd}` : '0');
 
-type LookupTab = 'Categories' | 'CastTimes' | 'TraitTiers' | 'CostScales';
+type LookupTab = 'Categories' | 'CastTimes' | 'TraitTiers' | 'CostScales' | 'EquipmentCategories' | 'DamageTypes';
 const LOOKUPS: Record<LookupTab, (content: Content) => { name: string; name_en: string }[]> = {
   Categories: (c) => c.categories,
   CastTimes: (c) => c.castTimes,
   TraitTiers: (c) => c.tiers,
   CostScales: (c) => c.costScales,
+  EquipmentCategories: (c) => c.equipmentCategories,
+  DamageTypes: (c) => c.damageTypes,
 };
 
-/** A category, cast time, tier or cost scale in the chosen language. A name not in its tab stays as it is. */
+/** A name from one of the lists (a category, a cast time, a tier...) in the chosen language. A name not in its tab stays as it is. */
 export function translateName(content: Content, tab: LookupTab, name: string, language: Language) {
   const row = LOOKUPS[tab](content).find((r) => fold(r.name) === fold(name));
   return row ? inLanguage(content, language, { tab, id: row.name, field: 'name' }, row.name, row.name_en) : name;

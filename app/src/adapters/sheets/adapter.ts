@@ -15,7 +15,7 @@
  *     starts with "=" stays text.
  */
 import {
-  CONTENT_TYPES, counterNumber, englishKey, lookupUses, planLookupChange, rowsFromValues, TABS,
+  CONTENT_TYPES, counterNumber, englishKey, lookupList, lookupUses, planLookupChange, rowsFromValues, TABS,
   type ContentType, type Field, type LiveStatus, type LookupTab, type Row, type TabName, type Tables,
 } from '@wander/content';
 import { cellData, type CellInput, type CellValue, type Request, type SheetInfo, type SheetsTransport } from './transport.ts';
@@ -276,25 +276,27 @@ export class SheetsAdapter {
     await this.transport.batchUpdate(requests);
   }
 
-  /* --- lists of names (Categories, TraitTiers, CastTimes, CostScales) ------------- */
+  /* --- lists of names (lookups.ts) ------------------------------------------------- */
 
   /** The tabs a list change touches: the list, Translations, and every tab whose rows use its names. */
   private listGrids(tab: LookupTab) {
     return this.grids([...new Set<TabName>([tab, 'Translations', ...lookupUses(tab).map((u) => u.tab)])]);
   }
 
-  /** A new name in a list, with the Translations row for its automatic English. */
+  /** A new name in a list, with the Translations row for its automatic English when it has one. */
   async createLookup(tab: LookupTab, values: RowValues) {
     const grids = await this.grids([tab, 'Translations']);
     const grid = grids.get(tab)!;
     const name = String(values.name ?? '').trim();
     if (!name) throw new Error(`a new ${tab} row needs a name`);
     if (SheetsAdapter.find(grid, 'name', name).length) throw new Error(`${tab} already has ${name}`);
-    const translations = grids.get('Translations')!;
     const requests = SheetsAdapter.append(grid, [{ ...values, name }]);
-    const a1 = translations.sheet.table!.range.endRowIndex + 1;
-    const manualFrom = String(values.name_en ?? '').trim() ? name : '';
-    requests.push(...SheetsAdapter.append(translations, [{ table: tab, id: name, field: 'name', auto_en: { formula: translateFormula(tab, 'name', a1, grids) }, manual_from: manualFrom }]));
+    if (lookupList(tab)!.fields.some((f) => f.key === 'name' && f.translatable)) {
+      const translations = grids.get('Translations')!;
+      const a1 = translations.sheet.table!.range.endRowIndex + 1;
+      const manualFrom = String(values.name_en ?? '').trim() ? name : '';
+      requests.push(...SheetsAdapter.append(translations, [{ table: tab, id: name, field: 'name', auto_en: { formula: translateFormula(tab, 'name', a1, grids) }, manual_from: manualFrom }]));
+    }
     await this.transport.batchUpdate(requests);
   }
 
@@ -336,6 +338,20 @@ export class SheetsAdapter {
     const requests = plan.edits.flatMap((edit) => SheetsAdapter.cells(grids.get(edit.tab)!, edit.index + 1, { [edit.column]: edit.value }));
     requests.push(...SheetsAdapter.remove(grid, rows), ...SheetsAdapter.remove(grids.get('Translations')!, plan.translations));
     await this.transport.batchUpdate(requests);
+  }
+
+  /** Settings by their Config key. One that isn't in the sheet yet gets its row. */
+  async saveConfig(values: RowValues) {
+    const grid = (await this.grids(['Config'])).get('Config')!;
+    const requests: Request[] = [];
+    const added: RowValues[] = [];
+    for (const [key, value] of Object.entries(values)) {
+      const [row] = SheetsAdapter.find(grid, 'key', key);
+      if (row === undefined) added.push({ key, value });
+      else requests.push(...SheetsAdapter.cells(grid, row + 1, { value }));
+    }
+    requests.push(...SheetsAdapter.append(grid, added));
+    if (requests.length) await this.transport.batchUpdate(requests);
   }
 
   /** "Publicar versão": a row in Releases, which the publish job picks up (Phase 3). */

@@ -93,6 +93,65 @@
   gap: 0 5px;
 }
 
+/* A weapon's level, which every scaled number in the card follows. */
+.facts .stepper {
+  gap: 0 10px;
+}
+
+.stepper output {
+  min-width: 1.2em;
+  text-align: center;
+}
+
+.stepper button {
+  min-width: 36px;
+  min-height: 36px;
+  margin: var(--pixel);
+  padding: 0;
+  border: 0;
+  background: var(--color-sunken);
+  color: var(--color-heading);
+  box-shadow: var(--button-edge);
+  font: inherit;
+}
+
+.stepper button:disabled {
+  opacity: 0.45;
+}
+
+.facts .damageTypes {
+  gap: 0 12px;
+  color: var(--color-muted);
+  font: var(--text-size, 15px)/1.5 var(--font-text);
+}
+
+.crit {
+  margin: 12px 0 2px;
+  font: 27px/1.15 var(--font-title);
+}
+
+.characteristics,
+.characteristics ul {
+  display: grid;
+  gap: 6px;
+  max-width: 68ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.characteristics ul {
+  gap: 2px;
+  margin-top: 2px;
+  padding-left: 14px;
+  border-left: var(--pixel) solid color-mix(in srgb, var(--color-border) 55%, transparent);
+}
+
+.characteristics strong {
+  color: var(--color-accent);
+  font-weight: var(--text-strong, 600);
+}
+
 .tags {
   display: flex;
   flex-wrap: wrap;

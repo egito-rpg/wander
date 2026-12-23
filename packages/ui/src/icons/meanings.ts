@@ -18,6 +18,8 @@ const BY_NAME: Record<string, IconName> = {
   'Terreno Difícil': 'rocks', 'Descanso Longo': 'bed', Região: 'map', Jornada: 'compass', 'Pontos de Experiência': 'spark', Explosão: 'blast',
   Deslocamento: 'boot', Analisar: 'lens', Defender: 'shield', Teste: 'die', 'Sucesso Crítico': 'spark', 'Falha Crítica': 'skull', Chefe: 'crown',
   Disparada: 'boot',
+  // Equipment categories and damage types.
+  'Corpo-a-corpo': 'sword', 'À Distância': 'bow', Especiais: 'hat', Escudos: 'shield', Corte: 'slash', Perfuração: 'pierce', Esmagamento: 'blunt',
   // Conditions.
   Sangrando: 'bloodDrop', Envenenado: 'poison', Queimando: 'burning', Paralisado: 'stun', 'Próximo da Morte': 'skull', Agarrado: 'hand', Cego: 'blind',
   Confuso: 'dizzy', Derrubado: 'fallen', Dor: 'pain', Escondido: 'ghost', Inconsciente: 'sleep',
@@ -27,7 +29,7 @@ const BY_NAME: Record<string, IconName> = {
 export const iconOf = (name: string): IconName | undefined => BY_NAME[name];
 
 const BY_STAT: Record<string, IconName> = {
-  FIS: 'punch', SEN: 'eye', INF: 'speech', ESP: 'spirit', TEC: 'wrench', CON: 'manual', INS: 'paw', ENE: 'greenHeart', VID: 'redHeart', ESPE: 'blueHeart', DES: 'boot',
+  FIS: 'punch', SEN: 'eye', INF: 'speech', ESP: 'spirit', TEC: 'wrench', CON: 'manual', INS: 'paw', ENE: 'greenHeart', VID: 'redHeart', ESPE: 'blueHeart', DES: 'boot', QUA: 'spark',
 };
 export const statIcon = (code: string): IconName | undefined => BY_STAT[code];
 
@@ -59,6 +61,6 @@ export const statusIcon = (status: string): IconName | undefined => BY_STATUS[st
 
 /** The Editor's tabs (content types, then the other screens) and views. */
 export const TAB_ICONS: Record<string, IconName> = {
-  discipline: 'book', skill: 'clash', condition: 'poison', trait: 'scales', keyword: 'greenbook', translations: 'letters', lists: 'scroll',
+  discipline: 'book', skill: 'clash', condition: 'poison', trait: 'scales', keyword: 'greenbook', equipment: 'sword', characteristic: 'gear', translations: 'letters', lists: 'scroll',
   list: 'list', cards: 'cards', graph: 'links',
 };

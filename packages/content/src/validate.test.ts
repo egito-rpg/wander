@@ -102,7 +102,7 @@ test.skipIf(!migrated)('the migrated data has only the problems the migration re
   const problems = validate(data);
   expect(problems.every((p) => p.level === 'warning')).toBe(true);
   const count = (problem: string, table?: string) => problems.filter((p) => p.problem === problem && (!table || p.table === table)).length;
-  expect(found(data)).toContain('unknown value | SkillRequirements | TRE-07');
+  expect(found(data)).toContain('unknown value | SkillRequirements | HAB-0055');
   expect(count('missing description', 'Skills')).toBe(3);
   expect(count('missing description', 'Conditions')).toBe(7);
   expect(count('missing description', 'Keywords')).toBe(9);

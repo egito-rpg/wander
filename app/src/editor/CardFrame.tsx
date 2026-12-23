@@ -9,7 +9,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { ContentType } from '@wander/content';
 import type { Content } from '@wander/rules';
-import { ConditionCard, DisciplineCard, KeywordCard, SkillCard, TraitCard, useLanguage, type NotesControl } from '@wander/ui';
+import { CharacteristicCard, ConditionCard, DisciplineCard, EquipmentCard, KeywordCard, SkillCard, TraitCard, useLanguage, type NotesControl } from '@wander/ui';
+import { ScoreBadge, WorthNote } from './Score.tsx';
 import styles from './editor.module.css';
 
 /** The card of one row, with designer notes for the types that have them. */
@@ -29,6 +30,14 @@ export function cardFor(type: ContentType, content: Content, id: string, notes?:
   if (type.id === 'keyword') {
     const k = content.keyword.find((x) => x.id === id);
     return k && <KeywordCard keyword={k} />;
+  }
+  if (type.id === 'equipment') {
+    const e = content.equipment.find((x) => x.id === id);
+    return e && <EquipmentCard key={id} equipment={e} notes={notes} footer={<ScoreBadge content={content} equipment={e} />} />;
+  }
+  if (type.id === 'characteristic') {
+    const c = content.characteristic.find((x) => x.id === id);
+    return c && <CharacteristicCard characteristic={c} notes={notes} footer={<WorthNote characteristic={c} />} />;
   }
   const d = content.discipline.find((x) => x.id === id);
   return d && <DisciplineCard discipline={d} />;

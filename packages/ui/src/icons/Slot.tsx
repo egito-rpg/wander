@@ -27,10 +27,12 @@ const symbolOf = (type: string, id: string, name: string): { icon: IconName; col
   if (type === 'discipline') return disciplineIcon(id) ?? { icon: 'book', color: '#4d5170' };
   if (type === 'condition') return { icon: iconOf(name) ?? 'pain', color: '#7d3a44' };
   if (type === 'keyword') return { icon: iconOf(name) ?? 'book', color: '#3f6f93' };
+  if (type === 'equipment') return { icon: iconOf(name) ?? 'sword', color: '#5c6070' };
+  if (type === 'characteristic') return { icon: 'gear', color: '#50675a' };
   return { icon: 'scales', color: '#6b5a50' };
 };
 
-/** `type` is the content type's ID, and `name` the Portuguese one, which the symbols go by. */
+/** `type` is the content type's ID, and `name` the Portuguese one, which the symbols go by (for equipment, its category's). */
 export function Slot({ type, id, name, size, sparkle }: { type: string; id: string; name: string; size: SlotSize; sparkle?: boolean }) {
   const { icon, color } = symbolOf(type, id, name);
   return <span className={styles.slot} style={{ '--tint': color } as CSSProperties} data-size={size} data-sparkle={sparkle || undefined} aria-hidden="true"><Icon name={icon} size={ICON_SIZE[size]} /></span>;

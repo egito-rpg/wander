@@ -10,12 +10,12 @@
  *   - auto: no English yet, so the app shows the automatic translation,
  *   - missing: neither (the automatic one hasn't come in, or the text is new).
  */
-import { CONTENT_TYPES, englishKey, type ContentType, type Field, type Label, type TabName, type Tables } from '@wander/content';
+import { CONTENT_TYPES, englishKey, LOOKUP_LISTS, type ContentType, type Field, type Label, type TabName, type Tables } from '@wander/content';
 
 export type TranslationState = 'manual' | 'outdated' | 'auto' | 'missing';
 
 export interface TranslationEntry {
-  /** Content type ID, or "lookup" for Categories, CastTimes, TraitTiers and CostScales. */
+  /** Content type ID, or "lookup" for the lists of names (Categories, CastTimes...). */
   type: string;
   table: TabName;
   /** The row's key: its ID, or its name in a lookup tab. */
@@ -35,12 +35,7 @@ export interface TranslationEntry {
 }
 
 const TYPES = CONTENT_TYPES as readonly ContentType[];
-const LOOKUPS: { tab: TabName; label: Label }[] = [
-  { tab: 'Categories', label: { pt: 'Categoria', en: 'Category' } },
-  { tab: 'CastTimes', label: { pt: 'Tempo de conjuração', en: 'Cast time' } },
-  { tab: 'TraitTiers', label: { pt: 'Nível de facilidade', en: 'Trait tier' } },
-  { tab: 'CostScales', label: { pt: 'Custo por', en: 'Cost per' } },
-];
+const LOOKUPS = LOOKUP_LISTS.filter((l) => l.fields.some((f) => f.key === 'name' && f.translatable));
 const text = (value: unknown) => (value === null || value === undefined ? '' : String(value).trim());
 
 export function stateOf(pt: string, en: string, auto: string, manualFrom: string): TranslationState {
@@ -79,10 +74,10 @@ export function translationEntries(tables: Tables): TranslationEntry[] {
     walk(type.tab, type.fields, live, (r) => text(r[type.nameKey]) || text(r.id));
   }
 
-  for (const { tab, label } of LOOKUPS) {
+  for (const { tab, label: { singular } } of LOOKUPS) {
     for (const row of tables[tab]) {
       const name = text(row.name);
-      if (name) add('lookup', tab, 'name', name, 'name', 'name_en', label, label.pt, name, text(row.name_en));
+      if (name) add('lookup', tab, 'name', name, 'name', 'name_en', singular, singular.pt, name, text(row.name_en));
     }
   }
   return out;

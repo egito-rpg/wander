@@ -13,6 +13,7 @@ export * from './i18n/messages.ts';
 export * from './keywords.ts';
 export * from './RichText.tsx';
 export * from './StatValue.tsx';
+export * from './ScaledNumber.tsx';
 export * from './cards/cards.tsx';
 export * from './tree/layout.ts';
 export * from './tree/SkillTree.tsx';

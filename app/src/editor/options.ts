@@ -10,12 +10,12 @@
  *
  * Order (decided 2026-11-26): alphabetical by what the dropdown shows. Choices that come
  * in levels are grouped by level first, then alphabetical inside each group: skills by
- * their level, trait levels by their tier. Lists that are themselves a ladder keep their
+ * their level, trait levels by their tier, characteristics by whether they take a crit. Lists that are themselves a ladder keep their
  * order: status (most private to most public) and the trait tiers (worst to best).
  */
 import { CONTENT_TYPES, STATUS, type ContentType, type Field, type Label, type Row, type Tables } from '@wander/content';
 import { compareTiers, signedPd, type Language } from '@wander/rules';
-import { MESSAGES, type MessageKey } from '@wander/ui';
+import { formatNumber, interpolate, MESSAGES, type MessageKey } from '@wander/ui';
 
 export interface Option {
   value: string;
@@ -49,6 +49,13 @@ const tierOrder = (tables: Tables) =>
 
 /** A tier with the PD it gives: "Horroroso (+3)", "Bom (−1)". */
 const withPd = (name: string, pd: number | null) => (pd === null ? name : `${name} (${signedPd(pd)})`);
+
+/** What a characteristic adds to the score: " (1 ponto)", " (crítico 2)" for the size of a crit effect. */
+function worth(row: Row, language: Language) {
+  if (typeof row.points !== 'number') return '';
+  const amount = `${formatNumber(row.points, language)}${row.points_per_value === true ? ' × X' : ''}`;
+  return ` (${interpolate(MESSAGES[language][row.on_crit === true ? 'points.crit' : 'points.amount'], { points: amount })})`;
+}
 
 function compute(field: Field, tables: Tables, language: Language): Option[] | null {
   const fromTab = (tab: keyof Tables, column: string) => {
@@ -85,10 +92,15 @@ function compute(field: Field, tables: Tables, language: Language): Option[] | n
       const nameField = type.fields.find((f) => f.key === type.nameKey)!;
       const enColumn = typeof nameField.translatable === 'object' ? nameField.translatable.en : `${type.nameKey}_en`;
       const nameOf = (r: Row) => inLanguage(tables, language, type.tab, r, type.nameKey, enColumn);
-      const option = (r: Row): Option => ({ value: text(r.id), label: `${text(r.id)} · ${nameOf(r)}` });
-      const name = (o: Option) => o.label.slice(o.label.indexOf(' · ') + 3);
+      const option = (r: Row): Option => ({ value: text(r.id), label: `${text(r.id)} · ${nameOf(r)}${type.id === 'characteristic' ? worth(r, language) : ''}` });
+      // Characteristics that take a crit are apart from the ones that always work.
+      if (type.id === 'characteristic') {
+        return [...rows]
+          .sort((a, b) => Number(a.on_crit === true) - Number(b.on_crit === true) || alphabetical(nameOf(a), nameOf(b)))
+          .map((r) => ({ ...option(r), group: r.on_crit === true ? { pt: 'Em um Acerto Crítico', en: 'On a Critical Hit' } : { pt: 'Sempre', en: 'Always' } }));
+      }
       // Rows with a level (skills) are grouped by it.
-      if (!type.fields.some((f) => f.key === 'level')) return rows.map(option).sort((a, b) => alphabetical(name(a), name(b)));
+      if (!type.fields.some((f) => f.key === 'level')) return [...rows].sort((a, b) => alphabetical(nameOf(a), nameOf(b))).map(option);
       const level = (r: Row) => (typeof r.level === 'number' ? r.level : Infinity);
       return [...rows]
         .sort((a, b) => level(a) - level(b) || alphabetical(nameOf(a), nameOf(b)))

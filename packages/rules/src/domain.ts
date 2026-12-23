@@ -18,6 +18,8 @@ export type Condition = Entity<TypeOf<'condition'>>;
 export type Trait = Entity<TypeOf<'trait'>>;
 export type TraitLevel = Trait['levels'][number];
 export type Keyword = Entity<TypeOf<'keyword'>>;
+export type Equipment = Entity<TypeOf<'equipment'>>;
+export type Characteristic = Entity<TypeOf<'characteristic'>>;
 
 /** A row of a lookup tab like Categories or CastTimes. */
 export interface Named {
@@ -28,6 +30,12 @@ export interface Named {
 /** pd is the PD the character gets for a level of this tier: positive for a Complicação, negative for a Facilidade. */
 export interface Tier extends Named {
   pd: number;
+}
+
+/** "d8", or a plain number for damage that isn't rolled. Its points are null outside the Editor. */
+export interface Die extends Named {
+  points: number | null;
+  crit_multiplier: number | null;
 }
 
 export interface StatRequirement {
@@ -52,6 +60,9 @@ export interface Content extends Entities {
   categories: Named[];
   castTimes: Named[];
   costScales: Named[];
+  equipmentCategories: Named[];
+  damageTypes: Named[];
+  dice: Die[];
   config: Record<string, string>;
   skillsById: Map<string, Skill>;
   traitLevelsById: Map<string, TraitLevel>;
@@ -90,8 +101,8 @@ export function alternatives<R extends { group: number | null }, T>(rows: R[], r
 }
 
 /** Each group must be met, by any one of its alternatives. Rows with no number are skipped. */
-export const statGroups = (skill: Skill) =>
-  alternatives(skill.stat_requirements, (r): StatRequirement | null => (r.stat && r.value !== null ? { stat: r.stat, value: r.value } : null));
+export const statGroups = (owner: Pick<Skill | Equipment, 'stat_requirements'>) =>
+  alternatives(owner.stat_requirements as { group: number | null; stat: string; value: number | null }[], (r): StatRequirement | null => (r.stat && r.value !== null ? { stat: r.stat, value: r.value } : null));
 
 export const skillGroups = (skill: Skill) =>
   alternatives(skill.skill_requirements, (r): SkillRequirementOption | null => {
@@ -152,6 +163,9 @@ export function loadContent(tables: Tables, options: LoadOptions = {}): Content 
     categories: named(tables.Categories),
     castTimes: named(tables.CastTimes),
     costScales: named(tables.CostScales),
+    equipmentCategories: named(tables.EquipmentCategories),
+    damageTypes: named(tables.DamageTypes),
+    dice: tables.Dice.filter((row) => text(row.name)).map((row) => ({ name: text(row.name), name_en: text(row.name_en), points: num(row.points), crit_multiplier: num(row.crit_multiplier) })),
     config: Object.fromEntries(tables.Config.filter((row) => text(row.key)).map((row) => [text(row.key), text(row.value)])),
     skillsById: new Map(entities.skill.map((skill) => [skill.id, skill])),
     traitLevelsById: new Map(traits.flatMap((trait) => trait.levels.map((level) => [level.id, level] as const))),

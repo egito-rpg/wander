@@ -23,7 +23,7 @@ export function SearchBox({ filters, onFilters }: Pick<FilterProps, 'filters' | 
   return <input className={styles.input} type="search" placeholder={t('editor.search')} value={filters.search} onChange={(e) => onFilters({ ...filters, search: e.target.value })} />;
 }
 
-/** The dropdowns the type has: discipline, status (outside the Trash) and source. */
+/** The dropdowns the type has: discipline, category, status (outside the Trash) and source. */
 export function FilterSelects({ type, tables, filters, onFilters }: FilterProps) {
   const { language, t } = useLanguage();
   const has = (key: string) => type.fields.some((f) => f.key === key);
@@ -38,6 +38,7 @@ export function FilterSelects({ type, tables, filters, onFilters }: FilterProps)
   return (
     <div className={styles.filters}>
       {has('discipline_id') && select('discipline_id', filters.discipline, (v) => ({ discipline: v }), t('editor.allDisciplines'))}
+      {has('category') && select('category', filters.category, (v) => ({ category: v }), t('editor.allCategories'))}
       {has('status') && !filters.trash && select('status', filters.status, (v) => ({ status: v }), t('editor.allStatuses'))}
       {has('source') && select('source', filters.source, (v) => ({ source: v }), t('editor.allSources'))}
     </div>

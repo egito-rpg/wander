@@ -5,7 +5,10 @@
  * its two rows. The resources are the pools derived from them. Names and emojis are the
  * sheet's own. The English names are first drafts, listed in the report for review.
  */
-export const STAT_TYPES = ['primary', 'secondary', 'resource'] as const;
+export const STAT_TYPES = ['primary', 'secondary', 'resource', 'any'] as const;
+
+/** The Stats row that stands for whichever attribute the character likes ("4 Qualquer"), in requirements. */
+export const ANY_STAT = 'QUA';
 
 export interface Stat {
   code: string;
@@ -30,6 +33,7 @@ export const STATS: Stat[] = [
   { code: 'ESPE', emoji: '💙', abbr_pt: 'ESPE', abbr_en: 'HOP', name_pt: 'Esperança', name_en: 'Hope', type: 'resource' },
   // The sheet writes Deslocamento without an emoji.
   { code: 'DES', emoji: '', abbr_pt: 'DES', abbr_en: 'MOV', name_pt: 'Deslocamento', name_en: 'Movement', type: 'resource' },
+  { code: ANY_STAT, emoji: '⭐', abbr_pt: 'Qualquer', abbr_en: 'Any', name_pt: 'Qualquer atributo', name_en: 'Any attribute', type: 'any' },
 ];
 
 /** Without the emoji variation selector, so 👁 and 👁️ read the same. */

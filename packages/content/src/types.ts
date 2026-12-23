@@ -1,7 +1,6 @@
 /**
- * The content types the Editor manages (the plan's initial registry). Equipment,
- * consumables and creatures come later the same way: a tab in schema.ts and an entry
- * here.
+ * The content types the Editor manages (the plan's initial registry). Consumables and
+ * creatures come later the same way: a tab in schema.ts and an entry here.
  */
 import { defineContentType, label, type Field } from './define.ts';
 import { COST_UNITS, SOURCES, STATUS } from './schema.ts';
@@ -147,7 +146,7 @@ export const keyword = defineContentType({
   label: { singular: label('Palavra-chave', 'Keyword'), plural: label('Palavras-chave', 'Keywords') },
   ids: { kind: 'counter', prefix: 'PCH' },
   nameKey: 'name_pt',
-  listColumns: ['category', 'status'],
+  listColumns: ['status'],
   fields: [
     { key: 'name_pt', type: 'text', required: true, unique: true, translatable: { en: 'name_en' }, label: label('Nome', 'Name') },
     { key: 'variants_pt', type: 'tags', label: label('Variantes (separadas por vírgula)', 'Variants (comma-separated)') },
@@ -160,7 +159,74 @@ export const keyword = defineContentType({
   ],
 });
 
-export const CONTENT_TYPES = [discipline, skill, condition, trait, keyword] as const;
+/**
+ * A weapon, shield or Veste. Its numbers are the ones it has at level 1: requirements, the
+ * die and any number its texts mark (see splitNumbers in @wander/rules) multiply by its level.
+ */
+export const equipment = defineContentType({
+  id: 'equipment',
+  tab: 'Equipment',
+  label: { singular: label('Equipamento', 'Equipment'), plural: label('Equipamentos', 'Equipment') },
+  ids: { kind: 'counter', prefix: 'EQP', digits: 3 },
+  nameKey: 'name',
+  listColumns: ['status'],
+  fields: [
+    name,
+    { key: 'category', type: 'enum', options: { tab: 'EquipmentCategories', column: 'name' }, required: true, label: label('Categoria', 'Category') },
+    {
+      key: 'stat_requirements', type: 'subtable', tab: 'EquipmentRequirements', parentKey: 'equipment_id',
+      label: label('Requisitos de atributo (nível 1)', 'Stat requirements (level 1)'),
+      fields: [
+        { key: 'group', type: 'number', integer: true, min: 1, required: true, label: label('Grupo', 'Group') },
+        { key: 'stat', type: 'enum', options: { tab: 'Stats', column: 'code' }, required: true, label: label('Atributo', 'Stat') },
+        { key: 'value', type: 'number', integer: true, required: true, label: label('Valor', 'Value') },
+      ],
+    },
+    { key: 'die', type: 'enum', options: { tab: 'Dice', column: 'name' }, label: label('Dado de Dano', 'Damage die') },
+    { key: 'hands', type: 'number', integer: true, min: 1, label: label('Mãos', 'Hands') },
+    { key: 'damage_stats', type: 'tags', options: { tab: 'Stats', column: 'code' }, label: label('Atributo do Dano (um deles)', 'Damage stat (one of them)') },
+    { key: 'damage_types', type: 'tags', options: { tab: 'DamageTypes', column: 'name' }, label: label('Tipos de Dano', 'Damage types') },
+    { key: 'reach', type: 'number', integer: true, min: 1, label: label('Alcance Corpo-a-corpo', 'Melee reach') },
+    { key: 'range', type: 'number', integer: true, min: 1, label: label('Alcance à Distância', 'Range') },
+    { key: 'no_levels', type: 'boolean', label: label('Não tem níveis', 'Has no levels') },
+    {
+      // Rows sharing a group are alternatives: on a crit, the attacker picks one.
+      key: 'characteristics', type: 'subtable', tab: 'EquipmentCharacteristics', parentKey: 'equipment_id',
+      label: label('Características', 'Characteristics'),
+      addLabel: label('Outra característica (e)', 'Another characteristic (and)'),
+      fields: [
+        { key: 'group', type: 'number', integer: true, min: 1, required: true, label: label('Grupo', 'Group') },
+        { key: 'characteristic_id', type: 'reference', to: 'characteristic', required: true, label: label('Característica', 'Characteristic') },
+        { key: 'value', type: 'number', label: label('Valor de X', 'Value of X') },
+      ],
+    },
+    description(false),
+    { key: 'notes', type: 'richtext', designer: true, label: label('Notas', 'Notes') },
+    source,
+    status,
+  ],
+});
+
+/** What a weapon can do besides damage, written once and picked by every weapon that has it. */
+export const characteristic = defineContentType({
+  id: 'characteristic',
+  tab: 'Characteristics',
+  label: { singular: label('Característica', 'Characteristic'), plural: label('Características', 'Characteristics') },
+  ids: { kind: 'counter', prefix: 'CAR', digits: 3 },
+  nameKey: 'name',
+  listColumns: ['status'],
+  fields: [
+    name,
+    { key: 'on_crit', type: 'boolean', label: label('Acontece em um Acerto Crítico', 'Happens on a Critical Hit') },
+    { key: 'points', type: 'number', secret: true, label: label('Pontos (no crítico, o tamanho do efeito)', 'Points (on a crit, the size of the effect)') },
+    { key: 'points_per_value', type: 'boolean', secret: true, label: label('Pontos multiplicam pelo X', 'Points multiply by X') },
+    description(),
+    { key: 'notes', type: 'richtext', designer: true, label: label('Notas', 'Notes') },
+    status,
+  ],
+});
+
+export const CONTENT_TYPES = [discipline, skill, condition, trait, keyword, equipment, characteristic] as const;
 
 export const contentType = (id: string) => {
   const type = CONTENT_TYPES.find((t) => t.id === id);

@@ -5,7 +5,8 @@
  * subtables a list of child rows, modifiers a list of stat changes.
  */
 import { Fragment, memo, useId, useState } from 'react';
-import { englishKey, type Field, type Tables } from '@wander/content';
+import { ANY_STAT, englishKey, type Field, type Tables } from '@wander/content';
+import { usesValue } from '@wander/rules';
 import { NamedIcon, useLanguage } from '@wander/ui';
 import type { ChildRow, Children } from '../adapters/sheets/adapter.ts';
 import type { CellValue } from '../adapters/sheets/transport.ts';
@@ -70,7 +71,7 @@ export function FieldInput({ field, value, onChange, tables, problems = [], comp
     control = <input id={id} type="checkbox" className={styles.checkbox} checked={value === true} onChange={(e) => onChange(e.target.checked)} />;
   } else if (field.type === 'tags') {
     control = <TagsInput id={id} value={text(value)} options={options} onChange={onChange} canCreate={!!list} onCreate={() => setCreating(true)} />;
-  } else if (options && options.length > 30) {
+  } else if (options && options.length > 60) {
     // Many choices (skills, levels): type to filter.
     const list = `${id}-list`;
     control = (
@@ -247,7 +248,7 @@ export function ChildrenEditor({ fields, parentId, children, onChange, tables, p
                   </Fragment>
                 ))}
                 <button type="button" className={styles.add} onClick={() => set([...rows, newChild(field, parentId, rows)])}>
-                  + {rows.length > 0 ? t('editor.addRequirement') : t('editor.addRow')}
+                  + {rows.length === 0 ? t('editor.addRow') : field.addLabel ? field.addLabel[language] : t('editor.addRequirement')}
                 </button>
               </>
             ) : (
@@ -273,13 +274,17 @@ function ChildRowView({ field, row, tables, onChange, onRemove }: {
   onRemove: () => void;
 }) {
   const { t } = useLanguage();
+  // Only a characteristic whose text has an X takes a value.
+  const characteristic = field.tab === 'EquipmentCharacteristics' ? tables.Characteristics.find((c) => text(c.id) === text(row.characteristic_id)) : undefined;
+  const takesValue = usesValue(text(characteristic?.description));
+  const problemsOf = (key: string) => (key === 'value' && takesValue && text(row.value) === '' ? [t('editor.needsValue')] : []);
   return (
     <div className={styles.childRow}>
       {row.id && <span className={styles.childId}>{String(row.id)}</span>}
       <div className={styles.childFields}>
-        {field.fields.filter((f) => f.type !== 'subtable' && f.type !== 'modifiers' && f.key !== 'group').map((f) => (
-          <div key={f.key} className={f.type === 'richtext' ? styles.childWide : undefined}>
-            <FieldInput compact field={f} value={(row[f.key] as CellValue) ?? ''} tables={tables} onChange={(v) => onChange({ ...row, [f.key]: v })} />
+        {field.fields.filter((f) => f.type !== 'subtable' && f.type !== 'modifiers' && f.key !== 'group' && (field.tab !== 'EquipmentCharacteristics' || f.key !== 'value' || takesValue || text(row.value) !== '')).map((f) => (
+          <div key={f.key} className={f.type === 'richtext' ? styles.childWide : f.type === 'reference' ? styles.childName : undefined}>
+            <FieldInput compact field={f} value={(row[f.key] as CellValue) ?? ''} tables={tables} problems={problemsOf(f.key)} onChange={(v) => onChange({ ...row, [f.key]: v })} />
             {f.translatable && (
               <EnglishInput field={f} value={(row[englishKey(f)] as CellValue) ?? ''} auto="" onChange={(v) => onChange({ ...row, [englishKey(f)]: v })} />
             )}
@@ -298,7 +303,7 @@ function ChildRowView({ field, row, tables, onChange, onRemove }: {
 
 function ModifiersEditor({ rows, onChange, tables }: { rows: ChildRow[]; onChange: (rows: ChildRow[]) => void; tables: Tables }) {
   const { t } = useLanguage();
-  const stats = tables.Stats.map((s) => text(s.code)).filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt'));
+  const stats = tables.Stats.map((s) => text(s.code)).filter((code) => code && code !== ANY_STAT).sort((a, b) => a.localeCompare(b, 'pt'));
   const update = (i: number, row: ChildRow) => onChange(rows.map((r, j) => (j === i ? row : r)));
   return (
     <fieldset className={styles.subtable}>

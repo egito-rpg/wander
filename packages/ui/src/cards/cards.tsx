@@ -1,5 +1,5 @@
 /**
- * One card per content type: how a skill, condition, trait or keyword looks in the
+ * One card per content type: how a skill, condition, trait, keyword or weapon looks in the
  * compendium, the Editor's preview and the skill tree. Every text goes through the
  * chosen language (hand-written English, then the automatic translation, then
  * Portuguese). Costs, stats, tags and statuses come with their symbols (icons/GameIcons.tsx).
@@ -8,17 +8,18 @@
  * from: game mechanics can't be stolen). Their designer notes show behind a button, but
  * only where the caller opts in with `notes`, so a page decides whether players see them.
  */
-import type { ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import {
-  costsOf, formatSkillRequirements, inLanguage, levelGroups, levelPd, signedPd, skillGroups, statGroups, traitKind,
-  translateName, type Condition, type Discipline, type Keyword, type Modifier, type Skill, type Status, type Trait,
+  characteristicGroups, costsOf, formatSkillRequirements, inLanguage, levelGroups, levelPd, signedPd, skillGroups, statGroups, traitKind,
+  translateName, type Characteristic, type Condition, type Discipline, type Equipment, type HeldCharacteristic, type Keyword, type Modifier, type Skill, type Status, type Trait,
 } from '@wander/rules';
 import { useContent } from '../ContentProvider.tsx';
-import { CastTime, Costs, Crest, StatIcon, StatRequirements, StatusIcon, Tag } from '../icons/GameIcons.tsx';
-import { Icon } from '../icons/Icon.tsx';
+import { CastTime, Costs, Crest, NamedIcon, StatAbbr, StatIcon, StatRequirements, StatusIcon, Tag } from '../icons/GameIcons.tsx';
+import { Icon, Together, Word } from '../icons/Icon.tsx';
 import { SkillSlot, Slot } from '../icons/Slot.tsx';
 import { useLanguage } from '../i18n/LanguageProvider.tsx';
 import { RichText } from '../RichText.tsx';
+import { ScaledNumber } from '../ScaledNumber.tsx';
 import styles from './cards.module.css';
 
 function Card({ slot, title, subtitle, status, children }: { slot: ReactNode; title: string; subtitle: ReactNode; status: Status; children: ReactNode }) {
@@ -219,6 +220,144 @@ export function KeywordCard({ keyword }: { keyword: Keyword }) {
         <RichText text={(en && keyword.description_en) || keyword.description_pt} exclude={keyword.id} />
       </p>
       {url && <a className={styles.link} href={url} target="_blank" rel="noreferrer">{t('card.rules')}</a>}
+    </Card>
+  );
+}
+
+/* --- equipment ------------------------------------------------------------------- */
+
+const isRolled = (die: string) => die.startsWith('d');
+
+/** "1d8 × 2": one die, its result multiplied by the level. Damage that isn't rolled is just the number. */
+const damageAt = (die: string, level: number) => {
+  if (!isRolled(die)) return String(Number(die) * level);
+  return level === 1 ? `1${die}` : `1${die} × ${level}`;
+};
+
+/** What it takes to wield, and what it does, at the level picked in the card. */
+function EquipmentFacts({ equipment, level, onLevel }: { equipment: Equipment; level: number; onLevel: (level: number) => void }) {
+  const content = useContent();
+  const { language, t } = useLanguage();
+  const { die, hands, reach, range, damage_stats, damage_types, no_levels } = equipment;
+  const stats = statGroups(equipment);
+  return (
+    <dl className={styles.facts}>
+      {!no_levels && (
+        <div>
+          <dt>{t('card.equipmentLevel')}</dt>
+          <dd className={styles.stepper}>
+            <button type="button" aria-label={t('card.levelDown')} disabled={level <= 1} onClick={() => onLevel(level - 1)}>−</button>
+            <output aria-live="polite">{level}</output>
+            <button type="button" aria-label={t('card.levelUp')} onClick={() => onLevel(level + 1)}>+</button>
+          </dd>
+        </div>
+      )}
+      {die && (
+        <div>
+          <dt>{t('card.damage')}</dt>
+          <dd>
+            <Together>{no_levels ? damageAt(die, 1) : <ScaledNumber each={damageAt(die, 1)} rolled={isRolled(die)}>{damageAt(die, level)}</ScaledNumber>}</Together>
+            {damage_stats.length > 0 && '+'}
+            {damage_stats.map((code, i) => <Fragment key={code}>{i > 0 && t('card.or')}<Together><StatIcon code={code} size="large" /><StatAbbr code={code} /></Together></Fragment>)}
+          </dd>
+          {damage_types.length > 0 && (
+            <dd className={styles.damageTypes}>
+              {damage_types.map((type) => <Together key={type}><NamedIcon name={type} /><Word>{translateName(content, 'DamageTypes', type, language)}</Word></Together>)}
+            </dd>
+          )}
+        </div>
+      )}
+      {stats.length > 0 && (
+        <div>
+          <dt>{t('card.requirements')}</dt>
+          <dd><StatRequirements groups={stats} size="large" level={no_levels ? undefined : level} /></dd>
+        </div>
+      )}
+      {hands !== null && <div><dt>{t('card.hands')}</dt><dd>{hands}</dd></div>}
+      {reach !== null && <div><dt>{t('card.reach')}</dt><dd>{reach}</dd></div>}
+      {range !== null && <div><dt>{t('card.range')}</dt><dd>{range}</dd></div>}
+    </dl>
+  );
+}
+
+/** "Nome. Descrição": the name, then what it does with this equipment's numbers. */
+function HeldText({ held: { characteristic: c, value }, level }: { held: HeldCharacteristic; level: number }) {
+  const content = useContent();
+  const { language } = useLanguage();
+  const at = (field: string) => ({ tab: 'Characteristics' as const, id: c.id, field });
+  return (
+    <>
+      <strong>{inLanguage(content, language, at('name'), c.name, c.name_en)}.</strong>{' '}
+      <RichText text={inLanguage(content, language, at('description'), c.description, c.description_en)} numbers={{ level, value }} />
+    </>
+  );
+}
+
+/** Its characteristics, the ones that take a Critical Hit under a title of their own. */
+function Characteristics({ equipment, level }: { equipment: Equipment; level: number }) {
+  const content = useContent();
+  const { t } = useLanguage();
+  const groups = characteristicGroups(content, equipment);
+  const onCrit = (group: HeldCharacteristic[]) => group.some((h) => h.characteristic.on_crit);
+  const list = (shown: HeldCharacteristic[][]) => (
+    <ul className={styles.characteristics}>
+      {shown.map((group, i) => (
+        <li key={i}>
+          {group.length === 1 ? <HeldText held={group[0]} level={level} /> : (
+            <>
+              {t('card.oneOf')}
+              <ul>{group.map((held) => <li key={held.characteristic.id}><HeldText held={held} level={level} /></li>)}</ul>
+            </>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+  const always = groups.filter((g) => !onCrit(g));
+  const crits = groups.filter(onCrit);
+  return (
+    <>
+      {always.length > 0 && list(always)}
+      {crits.length > 0 && <><h4 className={styles.crit}><Icon name="spark" size="text" before />{t('card.onCrit')}</h4>{list(crits)}</>}
+    </>
+  );
+}
+
+/** `footer`: what the page adds at the end (the Editor's score). */
+export function EquipmentCard({ equipment, notes, footer }: { equipment: Equipment; notes?: NotesControl; footer?: ReactNode }) {
+  const content = useContent();
+  const { language } = useLanguage();
+  const [level, setLevel] = useState(1);
+  const at = (field: string) => ({ tab: 'Equipment' as const, id: equipment.id, field });
+  const description = inLanguage(content, language, at('description'), equipment.description, equipment.description_en);
+  return (
+    <Card
+      slot={<Slot type="equipment" id={equipment.id} name={equipment.category} size="card" />}
+      title={inLanguage(content, language, at('name'), equipment.name, equipment.name_en)}
+      status={equipment.status}
+      subtitle={<>{translateName(content, 'EquipmentCategories', equipment.category, language)} · <span className={styles.id}>{equipment.id}</span></>}
+    >
+      <EquipmentFacts equipment={equipment} level={level} onLevel={setLevel} />
+      {description && <p className={styles.description}><RichText text={description} exclude={equipment.id} numbers={{ level, value: null }} /></p>}
+      <Characteristics equipment={equipment} level={level} />
+      <Notes text={equipment.notes} control={notes} />
+      {footer}
+    </Card>
+  );
+}
+
+export function CharacteristicCard({ characteristic: c, notes, footer }: { characteristic: Characteristic; notes?: NotesControl; footer?: ReactNode }) {
+  const content = useContent();
+  const { language, t } = useLanguage();
+  const at = (field: string) => ({ tab: 'Characteristics' as const, id: c.id, field });
+  return (
+    <Card slot={<Slot type="characteristic" id={c.id} name={c.name} size="card" />} title={inLanguage(content, language, at('name'), c.name, c.name_en)} status={c.status} subtitle={<span className={styles.id}>{c.id}</span>}>
+      {c.on_crit && <h4 className={styles.crit}><Icon name="spark" size="text" before />{t('card.onCrit')}</h4>}
+      <p className={styles.description}>
+        <RichText text={inLanguage(content, language, at('description'), c.description, c.description_en)} exclude={c.id} numbers={{ level: 1, value: null }} />
+      </p>
+      <Notes text={c.notes} control={notes} />
+      {footer}
     </Card>
   );
 }

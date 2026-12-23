@@ -25,9 +25,11 @@
  *   - Designer-only fields (`designer: true` in the content types: notes, what inspired a
  *     row) and their English and Translations rows are left out for the public and
  *     for patrons (decided 2026-11-26 and 2026-12-17). The Alpha group keeps them.
+ *   - Secret fields (`secret: true`: balance points) are left out for everyone.
  */
 import { englishKey, type ContentType, type Field } from './define.ts';
 import { emptyTables, type Row, type Status, type TabName, type Tables } from './schema.ts';
+import { LOOKUP_LISTS } from './lookups.ts';
 import { CONTENT_TYPES } from './types.ts';
 
 export const AUDIENCES = {
@@ -40,7 +42,7 @@ export type Audience = keyof typeof AUDIENCES;
 /** Whether an audience gets the designer-only fields. */
 export const SEES_DESIGNER_FIELDS: Record<Audience, boolean> = { public: false, patreon: false, alpha: true };
 
-const SHARED_TABS: readonly TabName[] = ['Stats', 'CastTimes', 'CostScales', 'Categories', 'TraitTiers', 'Releases'];
+const SHARED_TABS: readonly TabName[] = ['Stats', 'CastTimes', 'CostScales', 'Categories', 'TraitTiers', 'EquipmentCategories', 'DamageTypes', 'Dice', 'Releases'];
 const SHARED_CONFIG = ['req_display'];
 
 export interface Withheld {
@@ -166,26 +168,27 @@ export function visibleTables(data: Tables, audience: Audience): VisibleContent 
   tables.Translations = data.Translations.filter((r) => kept.has(`${text(r.table)}|${fold(r.id)}`));
   for (const tab of SHARED_TABS) tables[tab] = [...data[tab]];
   tables.Config = data.Config.filter((r) => SHARED_CONFIG.includes(text(r.key)));
-  if (!SEES_DESIGNER_FIELDS[audience]) dropDesignerFields(tables);
+  dropHiddenFields(tables, audience);
   return { tables, withheld, lostLinks };
 }
 
-/** Each tab's designer-only columns, English ones included, read from the content types. */
-function designerColumns() {
+/** Each tab's columns this audience doesn't get, English ones included, read from the content types and the lists. */
+function hiddenColumns(audience: Audience) {
   const columns = new Map<TabName, string[]>();
   const walk = (tab: TabName, fields: readonly Field[]) => {
     for (const f of fields) {
       if (f.type === 'subtable') walk(f.tab, f.fields);
-      else if (f.designer) columns.set(tab, [...(columns.get(tab) ?? []), f.key, ...(f.translatable ? [englishKey(f)] : [])]);
+      else if (f.secret || (f.designer && !SEES_DESIGNER_FIELDS[audience])) columns.set(tab, [...(columns.get(tab) ?? []), f.key, ...(f.translatable ? [englishKey(f)] : [])]);
     }
   };
   for (const type of TYPES) walk(type.tab, type.fields);
+  for (const list of LOOKUP_LISTS) walk(list.tab, list.fields);
   return columns;
 }
 
-/** Removes the designer-only columns from copies of the rows, and their Translations rows. */
-function dropDesignerFields(tables: Tables) {
-  const columns = designerColumns();
+/** Removes those columns from copies of the rows, and their Translations rows. */
+function dropHiddenFields(tables: Tables, audience: Audience) {
+  const columns = hiddenColumns(audience);
   for (const [tab, keys] of columns) {
     tables[tab] = tables[tab].map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key))));
   }

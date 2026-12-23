@@ -279,6 +279,14 @@ describe('lists of names', () => {
     await expect(new SheetsAdapter(sheets).createLookup('Categories', { name: 'Fogo' })).rejects.toThrow('already has');
   });
 
+  test('a new die gets no Translations row: it reads the same in both languages', async () => {
+    const sheets = new FakeSheets(lists());
+    const before = sheets.rows('Translations').length;
+    await new SheetsAdapter(sheets).createLookup('Dice', { name: 'd8', points: 10 });
+    expect(sheets.rows('Dice')).toEqual([{ name: 'd8', points: 10, crit_multiplier: '' }]);
+    expect(sheets.rows('Translations')).toHaveLength(before);
+  });
+
   test('a rename reaches every skill and requirement using it, and its Translations row, in one write', async () => {
     const sheets = new FakeSheets(lists());
     await new SheetsAdapter(sheets).updateLookup('Categories', 'Magia', { name: 'Magias' });
@@ -304,4 +312,11 @@ describe('lists of names', () => {
     expect(sheets.rows('SkillRequirements')[0].required_categories).toBe('');
     expect(sheets.rows('Translations').some((r) => r.table === 'Categories')).toBe(false);
   });
+});
+
+test('settings change in place, and a new one gets its row', async () => {
+  const sheets = new FakeSheets({ Config: [{ key: 'points_reach', value: 2 }, { key: 'req_display', value: 'emoji' }] });
+  await new SheetsAdapter(sheets).saveConfig({ points_reach: 3, points_or: 0 });
+  expect(sheets.rows('Config')).toEqual([{ key: 'points_reach', value: 3 }, { key: 'req_display', value: 'emoji' }, { key: 'points_or', value: 0 }]);
+  expect(sheets.sent).toHaveLength(1);
 });

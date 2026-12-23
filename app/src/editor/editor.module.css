@@ -549,6 +549,11 @@
   grid-column: 1 / -1;
 }
 
+/* Room for a name that comes with its ID. */
+.childName {
+  grid-column: span 2;
+}
+
 .nested {
   display: grid;
   gap: 8px;
@@ -1175,4 +1180,56 @@
   .row[aria-current]::before {
     animation: none;
   }
+}
+
+/* An equipment's points at the end of its card: the sum, and what it's made of when opened. */
+.score,
+.worth {
+  margin: 12px 0 0;
+  padding-top: 8px;
+  border-top: var(--pixel) dashed var(--color-border);
+  font: var(--text-size, 15px)/1.5 var(--font-text);
+}
+
+.score summary {
+  min-height: 32px;
+  width: fit-content;
+  font-weight: var(--text-strong, 600);
+}
+
+.score[data-state='balanced'] summary {
+  color: var(--color-good);
+}
+
+.score[data-state='off'] summary {
+  color: var(--color-bad);
+}
+
+.score[data-state='missing'] summary {
+  color: var(--color-warn);
+}
+
+.score dl {
+  max-width: 420px;
+  margin: 4px 0;
+}
+
+.score dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.score dl > :nth-last-child(2) {
+  margin-top: 4px;
+  border-top: var(--pixel) solid color-mix(in srgb, var(--color-border) 55%, transparent);
+}
+
+.score dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.worth {
+  color: var(--color-muted);
 }

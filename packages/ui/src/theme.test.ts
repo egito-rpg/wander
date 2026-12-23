@@ -28,6 +28,7 @@ const PAIRS: [ColorName, readonly ColorName[], number][] = [
   ['good', BACKGROUNDS, 4.5],
   ['bad', BACKGROUNDS, 4.5],
   ['warn', BACKGROUNDS, 4.5],
+  ['scaled', BACKGROUNDS, 4.5],
   ['txt', ['raised'], 7],
   ['onAccent', ['accent'], 4.5],
 ];

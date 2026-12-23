@@ -1,8 +1,9 @@
 /**
  * The lists of names that content picks from: skill categories, cast times, cost
- * scales and trait tiers. They have no ID: a skill stores the Portuguese name itself
- * ("Magia, Arcano"), so the sheet stays readable by hand, and the English comes from
- * the list row's name_en (decided 2026-12-03).
+ * scales, trait tiers, equipment categories, damage types and dice. They have no ID: a
+ * skill stores the Portuguese name itself ("Magia, Arcano"), so the sheet stays readable
+ * by hand, and the English comes from the list row's name_en (decided 2026-12-03). Dice
+ * are written the same in both languages, so they have no English.
  *
  * Because the name is the key, renaming or deleting a name has to reach every row that
  * uses it. Where it's used comes from the content types (every enum or tags field whose
@@ -14,7 +15,7 @@ import { label, type Field, type Label } from './define.ts';
 import { CONTENT_TYPES } from './types.ts';
 import type { Row, TabName } from './schema.ts';
 
-export type LookupTab = 'Categories' | 'CastTimes' | 'CostScales' | 'TraitTiers';
+export type LookupTab = 'Categories' | 'CastTimes' | 'CostScales' | 'TraitTiers' | 'EquipmentCategories' | 'DamageTypes' | 'Dice';
 
 export interface LookupList {
   tab: LookupTab;
@@ -35,6 +36,18 @@ export const LOOKUP_LISTS: readonly LookupList[] = [
   },
   { tab: 'CastTimes', label: { singular: label('Tempo de conjuração', 'Cast time'), plural: label('Tempos de conjuração', 'Cast times') }, fields: [name] },
   { tab: 'CostScales', label: { singular: label('Escala de custo', 'Cost scale'), plural: label('Escalas de custo', 'Cost scales') }, fields: [name] },
+  { tab: 'EquipmentCategories', label: { singular: label('Categoria de equipamento', 'Equipment category'), plural: label('Categorias de equipamento', 'Equipment categories') }, fields: [name] },
+  { tab: 'DamageTypes', label: { singular: label('Tipo de Dano', 'Damage type'), plural: label('Tipos de Dano', 'Damage types') }, fields: [name] },
+  {
+    tab: 'Dice',
+    label: { singular: label('Dado', 'Die'), plural: label('Dados', 'Dice') },
+    // "d8", or a plain number for damage that isn't rolled.
+    fields: [
+      { ...name, translatable: undefined },
+      { key: 'points', type: 'number', secret: true, label: label('Pontos', 'Points') },
+      { key: 'crit_multiplier', type: 'number', secret: true, label: label('Multiplicador do crítico', 'Crit multiplier') },
+    ],
+  },
 ];
 
 export const lookupList = (tab: string) => LOOKUP_LISTS.find((l) => l.tab === tab);

@@ -3,6 +3,7 @@
  * missing, an empty list meaning yes, so a card can say why something is locked instead
  * of only greying it out.
  */
+import { ANY_STAT } from '@wander/content';
 import { levelGroups, levelPd, skillGroups, statGroups, type Content, type Skill, type SkillRequirementOption, type StatRequirement } from './domain.ts';
 
 /** What the character has, as far as requirements care. Stats are final values (modifiers applied). */
@@ -53,11 +54,17 @@ function meetsSkillOption(character: Character, option: SkillRequirementOption, 
   });
 }
 
+/** Any attribute (a primary or secondary stat) counts for ANY_STAT, never a resource. */
+function meetsStat(character: Character, { stat, value }: StatRequirement, content: Content) {
+  const codes = stat === ANY_STAT ? content.stats.filter((s) => s.type === 'primary' || s.type === 'secondary').map((s) => s.code) : [stat];
+  return codes.some((code) => (character.stats[code] ?? 0) >= value);
+}
+
 export function checkSkill(character: Character, skill: Skill, content: Content): Unmet[] {
   if (character.skill_ids.includes(skill.id)) return [{ kind: 'alreadyHas' }];
   const unmet: Unmet[] = [];
   for (const group of statGroups(skill)) {
-    if (!group.some((r) => (character.stats[r.stat] ?? 0) >= r.value)) unmet.push({ kind: 'stat', options: group });
+    if (!group.some((r) => meetsStat(character, r, content))) unmet.push({ kind: 'stat', options: group });
   }
   for (const group of skillGroups(skill)) {
     if (!group.some((o) => meetsSkillOption(character, o, content, skill.id))) unmet.push({ kind: 'skill', options: group });
