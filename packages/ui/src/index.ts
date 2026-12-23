@@ -3,6 +3,7 @@ export * from './ThemeProvider.tsx';
 export { savedAppearance, showAppearance } from './appearance/appearance.ts';
 export * from './appearance/AppearanceMenu.tsx';
 export * from './icons/Icon.tsx';
+export type { IconName } from './icons/sheet.ts';
 export * from './icons/GameIcons.tsx';
 export * from './icons/Slot.tsx';
 export * from './Tooltip.tsx';

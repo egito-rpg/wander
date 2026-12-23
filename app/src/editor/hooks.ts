@@ -1,7 +1,7 @@
 /**
  * Small hooks for keeping the Editor fast while typing.
  */
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
 /**
  * The value, once it has stopped changing for `ms`: typing updates the input at once,
@@ -27,7 +27,8 @@ export function useSettled<T>(value: T, ms: number, sameKey: (a: T, b: T) => boo
 
 /** Keeps the height of `inner` in a CSS variable of `outer`, for styles that make room for it. */
 export function useHeightVariable(inner: RefObject<HTMLElement | null>, outer: RefObject<HTMLElement | null>, name: `--${string}`) {
-  useEffect(() => {
+  // A layout effect stops watching in the same step that takes the elements off the page.
+  useLayoutEffect(() => {
     const watch = new ResizeObserver(() => outer.current!.style.setProperty(name, `${inner.current!.offsetHeight}px`));
     watch.observe(inner.current!);
     return () => watch.disconnect();

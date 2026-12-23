@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router';
 import { LanguageProvider, ThemeProvider, Tooltip } from '@wander/ui';
 import { AuthProvider } from './auth/AuthProvider.tsx';
 import { CampPage } from './camp/Camp.tsx';
 import { EditorPage } from './editor/EditorPage.tsx';
+import { CreditsPage } from './routes/Credits.tsx';
 import { TopBar } from './TopBar.tsx';
 
 // Development-only pages: the component gallery (with the local content it shows) and
@@ -12,29 +13,39 @@ import { TopBar } from './TopBar.tsx';
 const GalleryPage = import.meta.env.DEV ? lazy(() => import('./dev/GalleryPage.tsx')) : null;
 const DevSheets = import.meta.env.DEV ? lazy(() => import('./routes/DevSheets.tsx').then((m) => ({ default: m.DevSheets }))) : null;
 
-/** Routes live under the deploy path (/wander/ on GitHub Pages, / on the dev server). */
-const basename = import.meta.env.BASE_URL.replace(/\/$/, '');
+/** The camp, the top bar and, under them, the page of the current address. */
+function Layout() {
+  return (
+    <>
+      <CampPage bar={<TopBar />}>
+        <Suspense fallback={null}><Outlet /></Suspense>
+      </CampPage>
+      <Tooltip />
+    </>
+  );
+}
+
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      { path: '/', element: <Navigate to={GalleryPage ? '/gallery' : '/editor'} replace /> },
+      { path: '/editor', element: <EditorPage /> },
+      { path: '/credits', element: <CreditsPage /> },
+      ...(GalleryPage ? [{ path: '/gallery', element: <GalleryPage /> }] : []),
+      ...(DevSheets ? [{ path: '/dev/sheets', element: <DevSheets /> }] : []),
+      { path: '*', element: <Navigate to="/" replace /> },
+    ],
+  },
+  // Routes live under the deploy path (/wander/ on GitHub Pages, / on the dev server).
+], { basename: import.meta.env.BASE_URL });
 
 export function App() {
   return (
     <ThemeProvider>
       <LanguageProvider>
         <AuthProvider>
-          <BrowserRouter basename={basename}>
-            <CampPage bar={<TopBar />}>
-              <Suspense fallback={null}>
-                <Routes>
-                  {/* Only the Editor is linked for now. */}
-                  <Route path="/" element={<Navigate to={GalleryPage ? '/gallery' : '/editor'} replace />} />
-                  <Route path="/editor" element={<EditorPage />} />
-                  {GalleryPage && <Route path="/gallery" element={<GalleryPage />} />}
-                  {DevSheets && <Route path="/dev/sheets" element={<DevSheets />} />}
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-              </Suspense>
-            </CampPage>
-            <Tooltip />
-          </BrowserRouter>
+          <RouterProvider router={router} />
         </AuthProvider>
       </LanguageProvider>
     </ThemeProvider>

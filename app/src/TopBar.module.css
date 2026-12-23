@@ -106,6 +106,9 @@
   .nav {
     gap: 14px;
   }
+  .nav [data-icon] {
+    display: none;
+  }
 }
 
 :global(:root[data-font='pixel']) .brand {

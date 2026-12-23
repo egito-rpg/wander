@@ -14,8 +14,13 @@ import styles from './Slot.module.css';
 export type SlotSize = 'row' | 'card' | 'node';
 const ICON_SIZE = { row: 'large', card: 'huge', node: 'small' } as const;
 
+/** One of the pictures in skills.png, counted from 0. */
+export function PictureSlot({ picture, size, sparkle }: { picture: number; size: SlotSize; sparkle?: boolean }) {
+  return <span className={`${styles.slot} ${styles.picture}`} style={{ '--picture': `${(picture / (PICTURES - 1)) * 100}%` } as CSSProperties} data-size={size} data-sparkle={sparkle || undefined} aria-hidden="true" />;
+}
+
 export function SkillSlot({ skill, size, sparkle }: { skill: Pick<Skill, 'id' | 'categories' | 'discipline_id'>; size: SlotSize; sparkle?: boolean }) {
-  return <span className={`${styles.slot} ${styles.picture}`} style={{ '--picture': `${(pictureOf(skill) / (PICTURES - 1)) * 100}%` } as CSSProperties} data-size={size} data-sparkle={sparkle || undefined} aria-hidden="true" />;
+  return <PictureSlot picture={pictureOf(skill)} size={size} sparkle={sparkle} />;
 }
 
 const symbolOf = (type: string, id: string, name: string): { icon: IconName; color: string } => {

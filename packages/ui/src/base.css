@@ -23,8 +23,9 @@
   --font-ornate: 'Jacquard 12', serif;
 
   --hand: url('./cursors/hand.png');
-  --cursor-arrow: url('./cursors/arrow.png') 3 3, auto;
-  --cursor-hand: url('./cursors/hand.png') 9 4, pointer;
+  --arrow: url('./cursors/arrow.png');
+  --cursor-arrow: var(--arrow) 3 3, auto;
+  --cursor-hand: var(--hand) 9 4, pointer;
 
   /* A light line with a dark one around it, both with their corners cut. */
   --frame:

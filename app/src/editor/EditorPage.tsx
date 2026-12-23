@@ -8,6 +8,7 @@
  * the Editor shows is always what the sheet holds.
  */
 import { Activity, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useBlocker } from 'react-router';
 import { englishKey, validate, type ContentType, type Field, type Problem, type Tables } from '@wander/content';
 import { loadContent, type Status } from '@wander/rules';
 import {
@@ -20,7 +21,7 @@ import { askGoogle } from '../adapters/sheets/connection.ts';
 import { withId, type RowValues } from '../adapters/sheets/adapter.ts';
 import type { CellValue } from '../adapters/sheets/transport.ts';
 import { EditorDataProvider, useEditorData } from './EditorData.tsx';
-import { offline } from './offline.ts';
+import { offlineAdapter } from './offline.ts';
 import { changedValues, childrenChanged, draftFrom, emptyDraft, isDirty, mergeDraft, PENDING_ID, problemsFor, typeById, type Draft } from './draft.ts';
 import { SelectionTools } from './bulk.tsx';
 import { toggled, useOpenNotes } from './CardFrame.tsx';
@@ -62,7 +63,7 @@ export function EditorPage() {
   const { t } = useLanguage();
   const { loading, session, profile } = useAuth();
   // Offline mode only touches an in-memory copy of the local snapshot, so it needs no account.
-  if (offline) return <EditorDataProvider><Editor /></EditorDataProvider>;
+  if (offlineAdapter) return <EditorDataProvider><Editor /></EditorDataProvider>;
   if (loading || (session && !profile)) return null;
   if (!session || !profile?.is_admin) {
     return <main className={styles.workspace}><section className={styles.door}><p>{t(session ? 'editor.adminsOnly' : 'editor.signInFirst')}</p></section></main>;
@@ -150,6 +151,14 @@ function Workspace({ tables }: { tables: Tables }) {
   const problems = useMemo(() => (deferred && deferred.type === type ? problemsFor(tables, deferred.type, deferred.draft) : []), [tables, type, deferred]);
 
   const leave = useCallback(() => !changed || window.confirm(t('editor.confirmLeave')), [changed, t]);
+
+  // Going to another page of the site closes the open row too.
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => changed && currentLocation.pathname !== nextLocation.pathname);
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    if (window.confirm(t('editor.confirmLeave'))) blocker.proceed();
+    else blocker.reset();
+  }, [blocker, t]);
 
   const open = (next: Draft) => {
     setSaved(next);

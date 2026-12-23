@@ -4,8 +4,8 @@
  * again at 300% (nearest neighbor) as icons-3x.png. To add one, draw it in the next free
  * cell and add its name at the end.
  *
- * Most come from "16-Bit RPG Icons" by jshetler and "1-bit Pixel Icons" by Nikoichu, both
- * CC0. The black and white ones were colored for Wander.
+ * They come from "16-Bit RPG Icons" by jshetler and "1-bit Pixel Icons" by Nikoichu, both
+ * CC0. Nikoichu's are black and white, and were colored for Wander.
  */
 export const PER_ROW = 12;
 

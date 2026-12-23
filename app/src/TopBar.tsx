@@ -18,6 +18,7 @@ export function TopBar() {
       <nav className={styles.nav}>
         {import.meta.env.DEV && <NavLink to="/gallery"><Icon name="picture" size="large" />{t('nav.gallery')}</NavLink>}
         {profile?.is_admin && <NavLink to="/editor"><Icon name="quill" size="large" />{t('nav.editor')}</NavLink>}
+        <NavLink to="/credits"><Icon name="person" size="large" />{t('nav.credits')}</NavLink>
       </nav>
       <div className={styles.end}>
         <ThemeToggle />

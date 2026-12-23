@@ -72,13 +72,8 @@ your Google account, then push with `npm run push -w sheet-script`. In the sheet
 
 ## Credits
 
-Icons, all CC0: "16-Bit RPG Icons" by jshetler, "1-bit Pixel Icons" by Nikoichu and "RPG
-Ability Icons" by frosty_rabbid. Some are recolored.
-
-Mouse cursors: [Kenney](https://kenney.nl), CC0.
-
-Fonts, under the SIL Open Font License (`packages/ui/src/fonts/OFL.txt`): Jersey 10, Jersey
-15, Jacquard 12, Jacquard 24, Noto Sans and Noto Serif.
+Every icon, picture, font and cursor is credited, with links and licenses, on the site's
+[credits page](https://egito-rpg.github.io/wander/credits) (`app/src/routes/Credits.tsx`).
 
 ## License
 

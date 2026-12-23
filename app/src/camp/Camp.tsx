@@ -4,7 +4,7 @@
  * gets a different camp, by day in the light theme and at dusk in the dark one.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigationType } from 'react-router';
 import { useLanguage, useTheme } from '@wander/ui';
 import { sceneFor } from './backgrounds.ts';
 import { playCamp } from './play.ts';
@@ -65,6 +65,11 @@ export function CampPage({ bar, children }: { bar: ReactNode; children: ReactNod
   const { t } = useLanguage();
   const camp = useCamp();
   const { pathname } = useLocation();
+  const arrival = useNavigationType();
+  // A link to another page starts at its content. Opening the site starts at the big camp.
+  useEffect(() => {
+    if (arrival === 'PUSH') scrollToContent();
+  }, [arrival, pathname]);
   return (
     <div className={styles.world} data-page={pathname.slice(1)}>
       <div className={styles.hero} data-camp>

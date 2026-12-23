@@ -31,9 +31,24 @@ const theme = (): Plugin => ({
 const spaFallback = (): Plugin => ({
   name: 'wander-404',
   apply: 'build',
-  closeBundle() {
+  writeBundle() {
     const dist = resolve(import.meta.dirname, 'dist');
     copyFileSync(resolve(dist, 'index.html'), resolve(dist, '404.html'));
+  },
+});
+
+/**
+ * The files in src/dev bring in the local content, which isn't published yet. They're for
+ * the dev server and for a local offline build, so any other build that has one fails.
+ */
+const noLocalContent = (): Plugin => ({
+  name: 'wander-no-local-content',
+  apply: (_, { command }) => command === 'build' && process.env.VITE_OFFLINE_BUILD !== 'true',
+  generateBundle(_, bundle) {
+    for (const file of Object.values(bundle)) {
+      const found = file.type === 'chunk' && file.moduleIds.find((id) => id.includes('/src/dev/'));
+      if (found) this.error(`${found} is for development only, but ${file.fileName} includes it.`);
+    }
   },
 });
 
@@ -42,6 +57,6 @@ export default defineConfig(({ command, isPreview }) => ({
   // repository's exact name, since that part of the URL is case-sensitive. `vite preview`
   // serves the build, so it needs the same path (it runs as "serve", hence isPreview).
   base: command === 'build' || isPreview ? (process.env.BASE_PATH ?? '/wander/') : '/',
-  plugins: [react(), theme(), spaFallback()],
+  plugins: [react(), theme(), spaFallback(), noLocalContent()],
   server: { port: 5173, strictPort: true },
 }));

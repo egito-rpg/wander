@@ -17,21 +17,10 @@ import type { SheetsAdapter } from '../adapters/sheets/adapter.ts';
 import { finishConnecting, NotConnected } from '../adapters/sheets/connection.ts';
 import { sheetsAdapter } from '../adapters/sheets/session.ts';
 import { EditorDataContext } from '../contexts.ts';
-import { offline } from './offline.ts';
-
-
-async function offlineAdapter(): Promise<SheetsAdapter> {
-  const [{ SheetsAdapter }, { FakeSheets }, { devTables }] = await Promise.all([
-    import('../adapters/sheets/adapter.ts'),
-    import('../adapters/sheets/fake.ts'),
-    import('../dev/devContent.ts'),
-  ]);
-  if (!devTables) throw new Error('no local snapshot: run npm run snapshot first');
-  return new SheetsAdapter(new FakeSheets(devTables));
-}
+import { offlineAdapter } from './offline.ts';
 
 export function EditorDataProvider({ children }: { children: ReactNode }) {
-  const [adapter, setAdapter] = useState<SheetsAdapter | null>(offline ? null : sheetsAdapter);
+  const [adapter, setAdapter] = useState<SheetsAdapter | null>(offlineAdapter ? null : sheetsAdapter);
   const [tables, setTables] = useState<Tables | null>(null);
   const [connected, setConnected] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +29,7 @@ export function EditorDataProvider({ children }: { children: ReactNode }) {
     if (!adapter) return null;
     setError(null);
     try {
-      if (!offline) await finishConnecting();
+      if (!offlineAdapter) await finishConnecting();
       const next = await adapter.readAll();
       setTables(next);
       return next;
@@ -73,7 +62,7 @@ export function EditorDataProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (adapter) void reload();
-    else offlineAdapter().then(setAdapter, (e: Error) => setError(e.message));
+    else offlineAdapter?.().then(setAdapter, (e: Error) => setError(e.message));
   }, [adapter, reload]);
 
   const value = useMemo(
