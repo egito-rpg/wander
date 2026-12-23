@@ -40,8 +40,10 @@ function useCamp(): Camp {
 function Scene({ camp }: { camp: Camp }) {
   const { theme } = useTheme();
   const canvas = useRef<HTMLCanvasElement>(null);
+  // One clock per visit, so changing the theme changes the light and nothing starts over.
+  const clock = useRef({ tick: FIRST_TICK });
   const time = theme === 'dark' ? 'dusk' : 'day';
-  useEffect(() => playCamp(canvas.current!, camp, time, lessMotion(), FIRST_TICK), [camp, time]);
+  useEffect(() => playCamp(canvas.current!, camp, time, lessMotion(), clock.current), [camp, time]);
 
   // The page goes on with the scene's ground below it, and with its sky above it.
   useLayoutEffect(() => {

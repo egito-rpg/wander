@@ -15,8 +15,8 @@ import { createWeather } from './weather.ts';
 
 const MOONS = { cave: { x: 636, y: 89, r: 6 }, forest: { x: 576, y: 87, r: 9 }, mountain: { x: 555, y: 83, r: 9 } };
 
-/** Draws the camp until the returned function is called. `still` draws one frame, for people who ask for less motion. `startAt` is the tick to start from. */
-export function playCamp(canvas: HTMLCanvasElement, camp: Camp, time: Time, still: boolean, startAt = 0): () => void {
+/** Draws the camp until the returned function is called. `still` draws one frame, for people who ask for less motion. `clock` belongs to the camp and goes on from where it was. */
+export function playCamp(canvas: HTMLCanvasElement, camp: Camp, time: Time, still: boolean, clock: { tick: number }): () => void {
   const scene = sceneFor(camp, time),
     dusk = time === 'dusk',
     cave = camp.place === 'cave',
@@ -44,10 +44,10 @@ export function playCamp(canvas: HTMLCanvasElement, camp: Camp, time: Time, stil
     painter.place(PROP_X, FLOOR, 1, camp.season === 'winter' && !cave);
   };
 
-  let tick = startAt,
-    timer = 0,
+  let timer = 0,
     seen = true;
   const draw = () => {
+    const { tick } = clock;
     ctx.drawImage(back, 0, 0);
     if (dusk && camp.eye) drawEye(painter.dot, (moonSeen ??= visibleMoon(back, moon.x, moon.y, moon.r)), tick, looks, camp.seed);
     for (const f of camp.flyers[time]) drawFlyer(painter, f, tick);
@@ -71,7 +71,7 @@ export function playCamp(canvas: HTMLCanvasElement, camp: Camp, time: Time, stil
     if (!still)
       timer = window.setInterval(() => {
         if (!seen || document.hidden) return;
-        tick++;
+        clock.tick++;
         draw();
       }, 100);
   };

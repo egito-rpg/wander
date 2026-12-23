@@ -1,7 +1,6 @@
-/** Rare: an eye that opens on the moon and looks for everyone at the camp. */
-/** In ticks: when it first opens, how often, and how long opening takes. */
-const EYE_FIRST = 70,
-  EYE_EVERY = 320,
+/** Rare: an eye that opens on the moon, once per camp, and looks for everyone there. */
+/** In ticks: when it opens, and how long opening takes. */
+const EYE_AT = 70,
   OPENING = 14;
 export type Moon = { x: number; y: number; r: number; pixels: { x: number; y: number; c: number }[] };
 /** The part of the moon that nothing covers, read from the picture. The scenery at night is darker than any part of the moon. */
@@ -50,9 +49,9 @@ function glances(looks: number[], random: () => number, big: boolean) {
 }
 /** The eye on the moon. It opens slowly, darts from person to person, and snaps shut. It never blinks. The moon goes dark around it. */
 export function drawEye(dot: (x: number, y: number, w: number, h: number, c: number) => void, moon: Moon, tick: number, looks: number[], seed: number) {
-  if (tick < EYE_FIRST) return;
-  const t = (tick - EYE_FIRST) % EYE_EVERY;
-  let n = seed + Math.floor((tick - EYE_FIRST) / EYE_EVERY) * 7919;
+  const t = tick - EYE_AT;
+  if (t < 0) return;
+  let n = seed;
   const random = () => {
     n = (Math.imul(n ^ (n >>> 15), 2246822519) + 0x9e3779b9) | 0;
     return ((n ^ (n >>> 13)) >>> 0) / 4294967296;
