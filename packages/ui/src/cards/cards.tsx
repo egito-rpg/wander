@@ -10,7 +10,7 @@
  */
 import { Fragment, useState, type ReactNode } from 'react';
 import {
-  characteristicGroups, costsOf, formatSkillRequirements, inLanguage, itemDc, itemPrice, levelGroups, levelPd, rollAt, signedPd, skillGroups, statGroups, traitKind,
+  characteristicGroups, costsOf, damageAt, formatSkillRequirements, inLanguage, itemDc, itemPrice, levelGroups, levelPd, rollOf, signedPd, skillGroups, statGroups, traitKind,
   translateName, type Characteristic, type Condition, type Discipline, type Equipment, type HeldCharacteristic, type Item, type Keyword, type Modifier, type Skill, type Status, type Trait,
 } from '@wander/rules';
 import { useContent } from '../ContentProvider.tsx';
@@ -222,13 +222,6 @@ export function KeywordCard({ keyword }: { keyword: Keyword }) {
 
 /* --- equipment ------------------------------------------------------------------- */
 
-const isRolled = (die: string) => die.startsWith('d');
-
-/** "1d8 × 2": one die, its result multiplied by the level. Damage that isn't rolled is just the number. */
-const damageAt = (die: string, level: number) => {
-  return isRolled(die) ? rollAt(`1${die}`, level) : String(Number(die) * level);
-};
-
 /** The level a card shows its numbers at. It has no maximum. */
 function LevelStepper({ level, onLevel }: { level: number; onLevel: (level: number) => void }) {
   const { t } = useLanguage();
@@ -257,7 +250,7 @@ function EquipmentFacts({ equipment, level, onLevel }: { equipment: Equipment; l
         <div>
           <dt>{t('card.damage')}</dt>
           <dd>
-            <Together><ScaledNumber each={damageAt(die, 1)} rolled={isRolled(die)}>{damageAt(die, level)}</ScaledNumber></Together>
+            <Together><ScaledNumber each={damageAt(die, 1)} rolled={rollOf(die) !== null}>{damageAt(die, level)}</ScaledNumber></Together>
             {damage_stats.length > 0 && '+'}
             {damage_stats.map((code, i) => <Fragment key={code}>{i > 0 && t('card.or')}<Stat code={code} size="large" /></Fragment>)}
           </dd>

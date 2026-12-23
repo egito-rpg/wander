@@ -44,6 +44,15 @@ export function splitNumbers(text: string, value: number | null): (string | Text
 /** "1d8 × 2": the dice stay the same at any level, and their result multiplies. */
 export const rollAt = (roll: string, level: number) => (level === 1 ? roll : `${roll} × ${level}`);
 
+/** What a Damage die rolls: "1d8" for "d8", "3d4" as it is, null for damage that is just a number. */
+export const rollOf = (die: string) => (/^\d*d\d+$/.test(die) ? die.replace(/^d/, '1d') : null);
+
+/** An equipment's damage at a level: "3d4 × 2", or the number multiplied when nothing is rolled. */
+export function damageAt(die: string, level: number): string {
+  const roll = rollOf(die);
+  return roll === null ? String(Number(die) * level) : rollAt(roll, level);
+}
+
 /** Whether the text has an X, so the equipment has to give it a value. */
 export const usesValue = (text: string) => /\[\s*X\s*[\]/]/i.test(text);
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { emptyTables, STATS, visibleTables, type Tables } from '@wander/content';
 import { loadContent } from './domain.ts';
-import { characteristicGroups, equipmentScore, rollAt, splitNumbers, usesValue } from './equipment.ts';
+import { characteristicGroups, damageAt, equipmentScore, rollAt, rollOf, splitNumbers, usesValue } from './equipment.ts';
 import { checkSkill } from './requirements.ts';
 
 /** One made-up weapon that uses every kind of cost: 14 total for a budget of 12. */
@@ -50,6 +50,11 @@ describe('numbers in a text', () => {
   test('a roll keeps its dice, and only its result multiplies', () => {
     expect(splitNumbers('Causa [2d6/nível] de Dano.', null)).toEqual(['Causa ', { amount: null, roll: '2d6', scales: true }, ' de Dano.']);
     expect([rollAt('2d6', 1), rollAt('2d6', 3)]).toEqual(['2d6', '2d6 × 3']);
+  });
+
+  test('a weapon rolls one die or several, and only the result multiplies', () => {
+    expect([damageAt('d8', 1), damageAt('d8', 2), damageAt('3d4', 1), damageAt('3d4', 2)]).toEqual(['1d8', '1d8 × 2', '3d4', '3d4 × 2']);
+    expect([damageAt('1', 3), rollOf('1')]).toEqual(['3', null]);
   });
 
   test('only a text with an X takes a value', () => {
