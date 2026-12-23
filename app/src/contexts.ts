@@ -31,9 +31,9 @@ export interface AuthState {
 export interface EditorDataState {
   adapter: SheetsAdapter;
   tables: Tables | null;
-  loading: boolean;
+  /** False when this account has to agree on Google's page first. */
+  connected: boolean;
   error: string | null;
-  connect: () => Promise<void>;
   reload: () => Promise<Tables | null>;
   /** Re-reads the sheet without a loading state (after a save). */
   refresh: () => Promise<void>;

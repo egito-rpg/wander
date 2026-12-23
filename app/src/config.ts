@@ -10,7 +10,7 @@ export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_yc_P_DGrjXtPmz3pmp1-fQ_2
 /** The Google client people sign in with, the same one Supabase checks their tokens against. */
 export const GOOGLE_SIGN_IN_CLIENT_ID = '668394338828-06jf37run57oo7sqepbqu01ttp1kkb91.apps.googleusercontent.com';
 
-/** The Editor's own Google client, for Sheets access (M5). */
+/** The Editor's own Google client, for Sheets access. Its secret is only in the wander-sheets function. */
 export const GOOGLE_CLIENT_ID = '668394338828-rb8t3rhctgm48m63ns8g5i5i63b8u03v.apps.googleusercontent.com';
 
 /**

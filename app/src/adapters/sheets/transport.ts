@@ -50,30 +50,16 @@ export function cellData(value: CellInput): object {
   return { userEnteredValue: { stringValue: value } };
 }
 
-/** The real thing: fetch against the Sheets API with an OAuth access token. */
-export function googleSheetsTransport(spreadsheetId: string, token: () => Promise<string>): SheetsTransport {
-  const base = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}`;
-  async function call<T>(path: string, init?: RequestInit): Promise<T> {
-    const response = await fetch(`${base}${path}`, {
-      ...init,
-      headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
-    });
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}));
-      throw new Error(`Sheets API ${response.status}: ${body?.error?.message ?? response.statusText}`);
-    }
-    return response.json() as Promise<T>;
-  }
+/** The real thing: each call is an action of the wander-sheets function, which answers with the Sheets API's own JSON. */
+export function sheetsTransport(call: <T>(action: string, args?: object) => Promise<T>): SheetsTransport {
   return {
     async getValues(tabs) {
-      const ranges = tabs.map((tab) => `ranges=${encodeURIComponent(`'${tab}'`)}`).join('&');
-      const data = await call<{ valueRanges: { values?: CellValue[][] }[] }>(`/values:batchGet?${ranges}&valueRenderOption=UNFORMATTED_VALUE`);
+      const data = await call<{ valueRanges: { values?: CellValue[][] }[] }>('values', { tabs });
       return data.valueRanges.map((range) => range.values ?? []);
     },
     async sheets() {
-      const fields = 'sheets(properties(sheetId,title,gridProperties.rowCount),tables(tableId,range))';
       const data = await call<{ sheets: { properties: { sheetId: number; title: string; gridProperties: { rowCount: number } }; tables?: { tableId: string; range: Partial<GridRange> & Pick<GridRange, 'endRowIndex' | 'endColumnIndex'> }[] }[] }>(
-        `?fields=${encodeURIComponent(fields)}`,
+        'sheets',
       );
       return data.sheets.map((s) => ({
         sheetId: s.properties.sheetId,
@@ -84,7 +70,7 @@ export function googleSheetsTransport(spreadsheetId: string, token: () => Promis
       }));
     },
     async batchUpdate(requests) {
-      await call(':batchUpdate', { method: 'POST', body: JSON.stringify({ requests }) });
+      await call('write', { requests });
     },
   };
 }

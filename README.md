@@ -9,9 +9,9 @@ until that changes.
 ## How it works
 
 The game's content (skills, conditions, Facilidades e Complicações, keywords) lives in a
-Google Sheet, Wander Data. The Editor reads and writes it through the Sheets API, so the
-sheet stays the single source of truth and can still be edited by hand. Accounts and
-profiles live in Supabase, whose migrations are in
+Google Sheet, Wander Data. The Editor reads and writes it through an Edge Function in
+egito-backend, which keeps the Google access on the server. The sheet stays the single source of truth and can still be edited by hand. Accounts and
+profiles live in Supabase, whose migrations and functions are in
 [egito-backend](https://github.com/Roger-Egito/egito-backend). Players will only ever see
 published snapshots of the content.
 
@@ -61,6 +61,10 @@ making an account admin and adding someone to the Alpha group.
 **Google sign-in.** The page shows Google's own button, so each address the app runs at has to
 be in the sign-in client's Authorized JavaScript origins (for a local run, both
 `http://localhost` and `http://localhost:5173`).
+
+**The Editor's sheet access.** The Google client, its secret and the `wander-sheets` function
+are set up from [egito-backend](https://github.com/Roger-Egito/egito-backend). After that,
+each admin connects once from the Editor.
 
 **Sheet script.** Log in with `npx @google/clasp login`, turn on the Apps Script API in
 your Google account, then push with `npm run push -w sheet-script`. In the sheet, run

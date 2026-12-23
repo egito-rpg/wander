@@ -1,17 +1,7 @@
 /**
- * Google Identity Services, the library behind both of the app's Google connections: the
- * sign-in button (GoogleButton.tsx) and the Editor's access to Sheets
- * (adapters/sheets/googleToken.ts). Also the nonce each sign-in needs.
+ * Google Identity Services, the library behind the sign-in button (GoogleButton.tsx), and
+ * the nonce each sign-in needs.
  */
-export interface TokenResponse {
-  access_token?: string;
-  expires_in?: number;
-  error?: string;
-  error_description?: string;
-}
-interface TokenClient {
-  requestAccessToken(options?: { prompt?: string }): void;
-}
 declare global {
   interface Window {
     google?: {
@@ -19,14 +9,6 @@ declare global {
         id: {
           initialize(config: { client_id: string; nonce: string; callback: (response: { credential: string }) => void }): void;
           renderButton(parent: HTMLElement, options: { theme?: 'outline' | 'filled_blue' | 'filled_black'; size?: 'large' | 'medium' | 'small'; locale?: string }): void;
-        };
-        oauth2: {
-          initTokenClient(config: {
-            client_id: string;
-            scope: string;
-            callback: (response: TokenResponse) => void;
-            error_callback?: (error: { type: string; message?: string }) => void;
-          }): TokenClient;
         };
       };
     };

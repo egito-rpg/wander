@@ -7,27 +7,14 @@
  */
 import { useState } from 'react';
 import type { Tables } from '@wander/content';
-import { sheetsAdapter, sheetsToken, sheetsTransport } from '../adapters/sheets/session.ts';
+import { sheetsAdapter as adapter, transport } from '../adapters/sheets/session.ts';
 
 type Line = { ok: boolean; text: string };
 
 export function DevSheets() {
-  // The same connection as the Editor: connecting on either page connects both.
-  const token = sheetsToken;
-  const transport = sheetsTransport;
-  const adapter = sheetsAdapter;
   const [lines, setLines] = useState<Line[]>([]);
   const [running, setRunning] = useState(false);
   const log = (ok: boolean, text: string) => setLines((all) => [...all, { ok, text }]);
-
-  async function connect() {
-    try {
-      await token.get();
-      log(true, 'Connected to Google Sheets');
-    } catch (e) {
-      log(false, `Connect failed: ${(e as Error).message}`);
-    }
-  }
 
   async function run() {
     setRunning(true);
@@ -92,9 +79,8 @@ export function DevSheets() {
   return (
     <main style={{ padding: 16, maxWidth: 900 }}>
       <h1>Sheets adapter: live check</h1>
-      <p>Writes one test skill to the real Wander Data, checks each step in the sheet, then deletes it.</p>
+      <p>Writes one test skill to the real Wander Data, checks each step in the sheet, then deletes it. Sign in and connect in the Editor first.</p>
       <p style={{ display: 'flex', gap: 8 }}>
-        <button type="button" onClick={connect}>Connect Google Sheets</button>
         <button type="button" onClick={run} disabled={running}>Run live check</button>
       </p>
       <ol data-testid="log">

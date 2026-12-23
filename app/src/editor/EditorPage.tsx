@@ -16,6 +16,7 @@ import {
 import { CONTENT_TYPES } from '@wander/content';
 import { scrollToContent } from '../camp/scroll.ts';
 import { useAuth } from '../auth/AuthProvider.tsx';
+import { askGoogle } from '../adapters/sheets/connection.ts';
 import { withId, type RowValues } from '../adapters/sheets/adapter.ts';
 import type { CellValue } from '../adapters/sheets/transport.ts';
 import { EditorDataProvider, useEditorData } from './EditorData.tsx';
@@ -75,14 +76,24 @@ export function EditorPage() {
 
 function Editor() {
   const { t } = useLanguage();
-  const { tables, loading, error, connect } = useEditorData();
+  const { tables, connected, error, reload } = useEditorData();
   if (tables) return <Workspace tables={tables} />;
   return (
     <main className={styles.workspace}>
       <section className={styles.door}>
-        <p>{t('editor.connectHint')}</p>
-        <button type="button" className={styles.primary} onClick={connect} disabled={loading}>{loading ? t('editor.loading') : t('editor.connect')}</button>
-        {error && <p className={styles.problem}>{t('editor.error', { message: error })}</p>}
+        {!connected ? (
+          <>
+            <p>{t('editor.connectHint')}</p>
+            <button type="button" className={styles.primary} onClick={askGoogle}>{t('editor.connect')}</button>
+          </>
+        ) : error ? (
+          <>
+            <p className={styles.problem}>{t('editor.error', { message: error })}</p>
+            <button type="button" className={styles.primary} onClick={reload}>{t('editor.retry')}</button>
+          </>
+        ) : (
+          <p>{t('editor.loading')}</p>
+        )}
       </section>
     </main>
   );

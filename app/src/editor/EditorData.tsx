@@ -1,7 +1,7 @@
 /**
  * The Editor's connection to Wander Data: the adapter and the last read of every tab.
- * The first connect has to come from a click (Google's popup). Coming back to the
- * Editor while the token is still valid reconnects without asking.
+ * It opens by itself, since the server keeps the Google access (connection.ts). Only an
+ * account that never connected, or that took the access back, is asked to.
  *
  * After a save the Editor shows the result straight away (apply), from what it just
  * wrote, and reads the sheet again in the background (refresh) to pick up anything the
@@ -14,7 +14,8 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Tables } from '@wander/content';
 import type { SheetsAdapter } from '../adapters/sheets/adapter.ts';
-import { sheetsAdapter, sheetsToken } from '../adapters/sheets/session.ts';
+import { finishConnecting, NotConnected } from '../adapters/sheets/connection.ts';
+import { sheetsAdapter } from '../adapters/sheets/session.ts';
 import { EditorDataContext } from '../contexts.ts';
 import { offline } from './offline.ts';
 
@@ -32,22 +33,21 @@ async function offlineAdapter(): Promise<SheetsAdapter> {
 export function EditorDataProvider({ children }: { children: ReactNode }) {
   const [adapter, setAdapter] = useState<SheetsAdapter | null>(offline ? null : sheetsAdapter);
   const [tables, setTables] = useState<Tables | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [connected, setConnected] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     if (!adapter) return null;
-    setLoading(true);
     setError(null);
     try {
+      if (!offline) await finishConnecting();
       const next = await adapter.readAll();
       setTables(next);
       return next;
     } catch (e) {
-      setError((e as Error).message);
+      if (e instanceof NotConnected) setConnected(false);
+      else setError((e as Error).message);
       return null;
-    } finally {
-      setLoading(false);
     }
   }, [adapter]);
 
@@ -71,28 +71,14 @@ export function EditorDataProvider({ children }: { children: ReactNode }) {
     }
   }, [adapter]);
 
-  const connect = useCallback(async () => {
-    try {
-      await sheetsToken.get();
-      await reload();
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, [reload]);
-
   useEffect(() => {
-    if (offline) {
-      if (!adapter) offlineAdapter().then(setAdapter, (e: Error) => setError(e.message));
-      else void reload();
-      return;
-    }
-    // Back on the Editor with a token that's still valid: read the sheet straight away.
-    if (sheetsToken.connected()) void reload();
+    if (adapter) void reload();
+    else offlineAdapter().then(setAdapter, (e: Error) => setError(e.message));
   }, [adapter, reload]);
 
   const value = useMemo(
-    () => (adapter ? { adapter, tables, loading, error, connect, reload, refresh, apply } : null),
-    [adapter, tables, loading, error, connect, reload, refresh, apply],
+    () => (adapter ? { adapter, tables, connected, error, reload, refresh, apply } : null),
+    [adapter, tables, connected, error, reload, refresh, apply],
   );
   if (!value) return error ? <p role="alert">{error}</p> : null;
   return <EditorDataContext.Provider value={value}>{children}</EditorDataContext.Provider>;
