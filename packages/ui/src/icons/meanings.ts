@@ -11,6 +11,7 @@ const BY_NAME: Record<string, IconName> = {
   Descanso: 'tent', Disciplina: 'book', Divino: 'angel', Escudo: 'shield', Foco: 'mind', Fogo: 'fire', Fúria: 'rage', Furtividade: 'ghost',
   Grappling: 'hand', Ilusão: 'mask', Liderança: 'crown', Luz: 'sun', Magia: 'hat', Movimento: 'boot', Ofício: 'hammer', Passiva: 'gear',
   Ritual: 'candle', Sobrevivência: 'leaf', Trevas: 'moon', Vestes: 'robe', Vida: 'sprout',
+  Bomba: 'blast', Munição: 'pierce', Revestimento: 'venom',
   // Cast times and costs.
   Ação: 'clock', 'Ação Especial': 'stopwatch', Atividade: 'hourglass', Fadiga: 'drop', Motivação: 'flag', Ferida: 'claws',
   // Rules terms, on their own cards.
@@ -61,6 +62,6 @@ export const statusIcon = (status: string): IconName | undefined => BY_STATUS[st
 
 /** The Editor's tabs (content types, then the other screens) and views. */
 export const TAB_ICONS: Record<string, IconName> = {
-  discipline: 'book', skill: 'clash', condition: 'poison', trait: 'scales', keyword: 'greenbook', equipment: 'sword', characteristic: 'gear', translations: 'letters', lists: 'scroll',
+  discipline: 'book', skill: 'clash', condition: 'poison', trait: 'scales', keyword: 'greenbook', equipment: 'sword', characteristic: 'gear', item: 'potion', translations: 'letters', lists: 'scroll',
   list: 'list', cards: 'cards', graph: 'links',
 };

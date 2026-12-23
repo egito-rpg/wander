@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { emptyTables, STATS, visibleTables, type Tables } from '@wander/content';
 import { loadContent } from './domain.ts';
-import { characteristicGroups, equipmentScore, splitNumbers, usesValue } from './equipment.ts';
+import { characteristicGroups, equipmentScore, rollAt, splitNumbers, usesValue } from './equipment.ts';
 import { checkSkill } from './requirements.ts';
 
 /** One made-up weapon that uses every kind of cost: 14 total for a budget of 12. */
@@ -43,6 +43,11 @@ describe('numbers in a text', () => {
 
   test('the automatic English is read too, and other brackets are left alone', () => {
     expect(splitNumbers('Adds [ 1.5 / level ] [note]', null)).toEqual(['Adds ', { amount: 1.5, scales: true }, ' [note]']);
+  });
+
+  test('a roll keeps its dice, and only its result multiplies', () => {
+    expect(splitNumbers('Causa [2d6/nível] de Dano.', null)).toEqual(['Causa ', { amount: null, roll: '2d6', scales: true }, ' de Dano.']);
+    expect([rollAt('2d6', 1), rollAt('2d6', 3)]).toEqual(['2d6', '2d6 × 3']);
   });
 
   test('only a text with an X takes a value', () => {

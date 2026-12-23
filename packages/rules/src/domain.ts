@@ -20,6 +20,7 @@ export type TraitLevel = Trait['levels'][number];
 export type Keyword = Entity<TypeOf<'keyword'>>;
 export type Equipment = Entity<TypeOf<'equipment'>>;
 export type Characteristic = Entity<TypeOf<'characteristic'>>;
+export type Item = Entity<TypeOf<'item'>>;
 
 /** A row of a lookup tab like Categories or CastTimes. */
 export interface Named {

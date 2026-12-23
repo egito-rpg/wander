@@ -10,11 +10,13 @@ export interface Filters {
   source: string;
   discipline: string;
   category: string;
+  /** One of the row's tags. */
+  tag: string;
   /** Show the Trash (deleted rows) instead of the live ones. */
   trash: boolean;
 }
 
-export const NO_FILTERS: Filters = { search: '', status: '', source: '', discipline: '', category: '', trash: false };
+export const NO_FILTERS: Filters = { search: '', status: '', source: '', discipline: '', category: '', tag: '', trash: false };
 
 const text = (value: unknown) => (value === null || value === undefined ? '' : String(value).trim());
 const fold = (value: unknown) => text(value).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -30,9 +32,10 @@ export function filterRows(type: ContentType, tables: Tables, f: Filters): Row[]
     if (f.source && r.source !== f.source) return false;
     if (f.discipline && r.discipline_id !== f.discipline) return false;
     if (f.category && r.category !== f.category) return false;
+    if (f.tag && !text(r.categories).split(',').some((name) => name.trim() === f.tag)) return false;
     return !q || fold(r.id).includes(q) || fold(r[type.nameKey]).includes(q);
   });
 }
 
 /** How many of the dropdown filters are set (search and Trash aren't counted). */
-export const activeFilters = (f: Filters) => [f.discipline, f.category, f.status, f.source].filter(Boolean).length;
+export const activeFilters = (f: Filters) => [f.discipline, f.category, f.tag, f.status, f.source].filter(Boolean).length;

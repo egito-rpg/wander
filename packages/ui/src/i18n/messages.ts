@@ -2,7 +2,7 @@
  * The interface's words in each language, and the helpers around them. Kept apart from
  * LanguageProvider.tsx so that file exports only React components and hooks.
  */
-import type { Language } from '@wander/rules';
+import { splitMoney, type Language } from '@wander/rules';
 import en from './en.json' with { type: 'json' };
 import pt from './pt-BR.json' with { type: 'json' };
 
@@ -30,6 +30,13 @@ export function interpolate(message: string, vars: Record<string, string | numbe
 /** "0,5" or "0.5". `signed` puts a + before a positive number. */
 export const formatNumber = (value: number, language: Language, signed = false) =>
   new Intl.NumberFormat(language === 'pt' ? 'pt-BR' : 'en-US', { signDisplay: signed ? 'exceptZero' : 'auto' }).format(value).replace('-', '−');
+
+/** "50 Pratas", "1 Ouro", "1 Ouro + 20 Pratas". */
+export function formatMoney(pratas: number, language: Language) {
+  const { gold, silver } = splitMoney(pratas);
+  const coins = (key: 'money.gold' | 'money.silver', count: number) => translate(language, key, { count: count === 1 ? count : formatNumber(count, language) });
+  return [...(gold ? [coins('money.gold', gold)] : []), ...(silver || !gold ? [coins('money.silver', silver)] : [])].join(' + ');
+}
 
 /** The remembered choice, else the browser's languages, else Portuguese. */
 export function initialLanguage(): Language {

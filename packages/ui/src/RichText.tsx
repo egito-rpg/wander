@@ -5,7 +5,7 @@
  *
  * Dice, stats, damage types and conditions also get their symbols (icons/decorate.tsx).
  *
- * An equipment's texts have numbers that depend on its level and value (`[2/nível]`, `[X]`,
+ * An equipment's or item's texts have numbers that depend on its level and value (`[2/nível]`, `[X]`,
  * see splitNumbers in @wander/rules), shown already worked out.
  *
  * Line breaks in the text are kept. The popover's own text is plain: nesting popovers
@@ -13,7 +13,7 @@
  */
 import * as Popover from '@radix-ui/react-popover';
 import { Fragment, useMemo } from 'react';
-import { inLanguage, splitNumbers, type TextNumber } from '@wander/rules';
+import { inLanguage, rollAt, splitNumbers, type TextNumber } from '@wander/rules';
 import { useContent } from './ContentProvider.tsx';
 import { decorate } from './icons/decorate.tsx';
 import { Icon, Together } from './icons/Icon.tsx';
@@ -22,14 +22,16 @@ import type { IconName } from './icons/sheet.ts';
 import { useLanguage } from './i18n/LanguageProvider.tsx';
 import { formatNumber } from './i18n/messages.ts';
 import { keywordTerms, splitKeywords, type Segment, type Term } from './keywords.ts';
-import { ScaledNumber } from './ScaledNumber.tsx';
+import { ScaledNumber, type LevelOwner } from './ScaledNumber.tsx';
 import styles from './RichText.module.css';
 
-/** What the numbers in a characteristic's text depend on. */
+/** What the numbers in the text of a characteristic or an item depend on. */
 export interface TextNumbers {
   level: number;
   /** What X stands for, or null to leave it as an X. */
   value: number | null;
+  /** What the level is of: a weapon unless it says. */
+  of?: LevelOwner;
 }
 
 export function RichText({ text, exclude, numbers }: {
@@ -42,7 +44,7 @@ export function RichText({ text, exclude, numbers }: {
   const reader = useLanguage();
   const { language } = reader;
   const terms = useMemo(() => keywordTerms(content, language), [content, language]);
-  const { level, value = null } = numbers ?? {};
+  const { level, value = null, of } = numbers ?? {};
   const parts = useMemo(
     () => (level ? splitNumbers(text, value) : [text]).flatMap<Segment | TextNumber>((part) => (typeof part === 'string' ? splitKeywords(part, terms, exclude) : [part])),
     [text, terms, exclude, level, value],
@@ -53,7 +55,7 @@ export function RichText({ text, exclude, numbers }: {
     <span className={styles.text}>
       {parts.map((segment, i) => {
         if (typeof segment === 'string') return <Fragment key={i}>{decorate(segment, content, reader, seen)}</Fragment>;
-        if ('amount' in segment) return <NumberInText key={i} number={segment} level={level!} />;
+        if ('amount' in segment) return <NumberInText key={i} number={segment} level={level!} of={of} />;
         const { term, text: label } = segment;
         const icon = term.type === 'condition' ? iconOf(content.condition.find((c) => c.id === term.id)!.name) : undefined;
         if (icon) seen.add(icon);
@@ -63,10 +65,16 @@ export function RichText({ text, exclude, numbers }: {
   );
 }
 
-function NumberInText({ number: { amount, scales }, level }: { number: TextNumber; level: number }) {
-  const { language } = useLanguage();
+function NumberInText({ number: { amount, roll, scales }, level, of }: { number: TextNumber; level: number; of?: LevelOwner }) {
+  const content = useContent();
+  const reader = useLanguage();
+  const { language } = reader;
+  if (roll) {
+    const shown = decorate(rollAt(roll, scales ? level : 1), content, reader, new Set());
+    return scales ? <Together><ScaledNumber each={roll} rolled of={of}>{shown}</ScaledNumber></Together> : shown;
+  }
   const show = (n: number) => (amount === null ? 'X' : formatNumber(n, language));
-  return scales ? <ScaledNumber each={show(amount ?? 0)}>{show((amount ?? 0) * level)}</ScaledNumber> : show(amount ?? 0);
+  return scales ? <ScaledNumber each={show(amount ?? 0)} of={of}>{show((amount ?? 0) * level)}</ScaledNumber> : show(amount ?? 0);
 }
 
 function KeywordPopover({ term, label }: { term: Term; label: string }) {

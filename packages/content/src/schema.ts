@@ -41,6 +41,10 @@ export const TABS = {
   EquipmentRequirements: ['equipment_id', 'group', 'stat', 'value'],
   EquipmentCharacteristics: ['equipment_id', 'group', 'characteristic_id', 'value'],
   Characteristics: ['id', 'name', 'name_en', 'on_crit', 'points', 'points_per_value', 'description', 'description_en', 'notes', 'status'],
+  Items: [
+    'id', 'name', 'name_en', 'categories', 'cast_time', 'price', 'save_stat', 'dc_stat',
+    'description', 'description_en', 'notes', 'inspired_by', 'stolen_from', 'source', 'status',
+  ],
   Stats: ['code', 'emoji', 'abbr_pt', 'abbr_en', 'name_pt', 'name_en', 'type'],
   Translations: ['table', 'id', 'field', 'auto_en', 'manual_from'],
   CastTimes: ['name', 'name_en'],

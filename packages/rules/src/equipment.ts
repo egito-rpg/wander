@@ -3,7 +3,7 @@
  *
  * Levels: Wander Data stores the numbers of level 1. The die's result (one die, whatever the
  * level), the requirements and every number a text marks multiply by the level. In a text,
- * `[2/nível]` is a number that does, `[X]` the value the equipment gives that characteristic,
+ * `[2/nível]` is a number that does (`[1d10/nível]` for a roll), `[X]` the value the equipment gives that characteristic,
  * and `[X/nível]` both at once.
  *
  * Score: what the equipment's features are worth, next to a budget that comes from its
@@ -15,14 +15,15 @@ import { alternatives, statGroups, type Characteristic, type Content, type Equip
 
 /* --- levels ----------------------------------------------------------------------- */
 
-/** A number in a text: its amount at level 1 (null for an X nobody gave a value), and whether it multiplies. */
+/** A number in a text at level 1, and whether it multiplies: an amount (null for an X nobody gave a value) or a roll ("1d10"). */
 export interface TextNumber {
   amount: number | null;
+  roll?: string;
   scales: boolean;
 }
 
 // The automatic translation turns "nível" into "level", and may move the spaces.
-const NUMBER = /\[\s*(X|\d+(?:[.,]\d+)?)\s*(\/\s*(?:n[íi]vel|level))?\s*\]/giu;
+const NUMBER = /\[\s*(X|\d+d\d+|\d+(?:[.,]\d+)?)\s*(\/\s*(?:n[íi]vel|level))?\s*\]/giu;
 
 /** The text cut where it has numbers. `value` is what X stands for. */
 export function splitNumbers(text: string, value: number | null): (string | TextNumber)[] {
@@ -30,12 +31,18 @@ export function splitNumbers(text: string, value: number | null): (string | Text
   let last = 0;
   for (const match of text.matchAll(NUMBER)) {
     if (match.index > last) parts.push(text.slice(last, match.index));
-    parts.push({ amount: match[1].toUpperCase() === 'X' ? value : Number(match[1].replace(',', '.')), scales: !!match[2] });
+    const [, written, perLevel] = match;
+    const scales = !!perLevel;
+    if (/\dd\d/i.test(written)) parts.push({ amount: null, roll: written.toLowerCase(), scales });
+    else parts.push({ amount: written.toUpperCase() === 'X' ? value : Number(written.replace(',', '.')), scales });
     last = match.index + match[0].length;
   }
   if (last < text.length) parts.push(text.slice(last));
   return parts;
 }
+
+/** "1d8 × 2": the dice stay the same at any level, and their result multiplies. */
+export const rollAt = (roll: string, level: number) => (level === 1 ? roll : `${roll} × ${level}`);
 
 /** Whether the text has an X, so the equipment has to give it a value. */
 export const usesValue = (text: string) => /\[\s*X\s*[\]/]/i.test(text);

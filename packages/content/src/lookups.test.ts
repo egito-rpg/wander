@@ -18,7 +18,7 @@ function tables() {
 
 describe('lists of names', () => {
   test('uses are found from the content types, child tables included', () => {
-    expect(lookupUses('Categories').map((u) => `${u.tab}.${u.column}`)).toEqual(['SkillRequirements.required_categories', 'Skills.categories']);
+    expect(lookupUses('Categories').map((u) => `${u.tab}.${u.column}`)).toEqual(['SkillRequirements.required_categories', 'Skills.categories', 'Items.categories']);
     expect(lookupUses('TraitTiers').map((u) => `${u.tab}.${u.column}`)).toEqual(['TraitLevels.tier']);
   });
 

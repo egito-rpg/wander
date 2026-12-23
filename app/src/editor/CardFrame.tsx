@@ -9,7 +9,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { ContentType } from '@wander/content';
 import type { Content } from '@wander/rules';
-import { CharacteristicCard, ConditionCard, DisciplineCard, EquipmentCard, KeywordCard, SkillCard, TraitCard, useLanguage, type NotesControl } from '@wander/ui';
+import { CharacteristicCard, ConditionCard, DisciplineCard, EquipmentCard, ItemCard, KeywordCard, SkillCard, TraitCard, useLanguage, type NotesControl } from '@wander/ui';
 import { ScoreBadge, WorthNote } from './Score.tsx';
 import styles from './editor.module.css';
 
@@ -38,6 +38,10 @@ export function cardFor(type: ContentType, content: Content, id: string, notes?:
   if (type.id === 'characteristic') {
     const c = content.characteristic.find((x) => x.id === id);
     return c && <CharacteristicCard characteristic={c} notes={notes} footer={<WorthNote characteristic={c} />} />;
+  }
+  if (type.id === 'item') {
+    const i = content.item.find((x) => x.id === id);
+    return i && <ItemCard key={id} item={i} notes={notes} />;
   }
   const d = content.discipline.find((x) => x.id === id);
   return d && <DisciplineCard discipline={d} />;

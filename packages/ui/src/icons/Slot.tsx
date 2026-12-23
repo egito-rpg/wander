@@ -3,7 +3,7 @@
  * disciplines their color, and the other types one color each.
  */
 import type { CSSProperties } from 'react';
-import type { Skill } from '@wander/rules';
+import type { Item, Skill } from '@wander/rules';
 import { Icon } from './Icon.tsx';
 import { disciplineIcon, iconOf } from './meanings.ts';
 import type { IconName } from './sheet.ts';
@@ -29,6 +29,7 @@ const symbolOf = (type: string, id: string, name: string): { icon: IconName; col
   if (type === 'keyword') return { icon: iconOf(name) ?? 'book', color: '#3f6f93' };
   if (type === 'equipment') return { icon: iconOf(name) ?? 'sword', color: '#5c6070' };
   if (type === 'characteristic') return { icon: 'gear', color: '#50675a' };
+  if (type === 'item') return { icon: iconOf(name) ?? 'potion', color: '#3d7a78' };
   return { icon: 'scales', color: '#6b5a50' };
 };
 
@@ -36,4 +37,9 @@ const symbolOf = (type: string, id: string, name: string): { icon: IconName; col
 export function Slot({ type, id, name, size, sparkle }: { type: string; id: string; name: string; size: SlotSize; sparkle?: boolean }) {
   const { icon, color } = symbolOf(type, id, name);
   return <span className={styles.slot} style={{ '--tint': color } as CSSProperties} data-size={size} data-sparkle={sparkle || undefined} aria-hidden="true"><Icon name={icon} size={ICON_SIZE[size]} /></span>;
+}
+
+/** An item goes by the first of its tags that has a symbol, and by a potion without one. */
+export function ItemSlot({ item: { id, categories }, size, sparkle }: { item: Pick<Item, 'id' | 'categories'>; size: SlotSize; sparkle?: boolean }) {
+  return <Slot type="item" id={id} name={categories.find((name) => iconOf(name)) ?? ''} size={size} sparkle={sparkle} />;
 }

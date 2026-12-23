@@ -12,7 +12,7 @@ import { useBlocker } from 'react-router';
 import { englishKey, validate, type ContentType, type Field, type Problem, type Tables } from '@wander/content';
 import { loadContent, type Status } from '@wander/rules';
 import {
-  ContentProvider, Icon, SkillSlot, SkillTree, Slot, StatusIcon, TabIcon, useLanguage,
+  ContentProvider, Icon, ItemSlot, SkillSlot, SkillTree, Slot, StatusIcon, TabIcon, useLanguage,
 } from '@wander/ui';
 import { CONTENT_TYPES } from '@wander/content';
 import { scrollToContent } from '../camp/scroll.ts';
@@ -412,8 +412,9 @@ const List = memo(function List({ type, tables, problems, filters, onFilters, ch
 /** A row's picture or symbol, from the sheet's raw values. */
 function RowSlot({ type, row, sparkle }: { type: ContentType; row: RowValues; sparkle: boolean }) {
   const id = text(row.id);
-  if (type.id !== 'skill') return <Slot type={type.id} id={id} name={text(type.id === 'equipment' ? row.category : row[type.nameKey])} size="row" sparkle={sparkle} />;
   const categories = text(row.categories).split(',').map((tag) => tag.trim());
+  if (type.id === 'item') return <ItemSlot item={{ id, categories }} size="row" sparkle={sparkle} />;
+  if (type.id !== 'skill') return <Slot type={type.id} id={id} name={text(type.id === 'equipment' ? row.category : row[type.nameKey])} size="row" sparkle={sparkle} />;
   return <SkillSlot skill={{ id, categories, discipline_id: text(row.discipline_id) }} size="row" sparkle={sparkle} />;
 }
 

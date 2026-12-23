@@ -1,6 +1,6 @@
 /**
- * The content types the Editor manages (the plan's initial registry). Consumables and
- * creatures come later the same way: a tab in schema.ts and an entry here.
+ * The content types the Editor manages (the plan's initial registry). Creatures
+ * come later the same way: a tab in schema.ts and an entry here.
  */
 import { defineContentType, label, type Field } from './define.ts';
 import { COST_UNITS, SOURCES, STATUS } from './schema.ts';
@@ -226,7 +226,35 @@ export const characteristic = defineContentType({
   ],
 });
 
-export const CONTENT_TYPES = [discipline, skill, condition, trait, keyword, equipment, characteristic] as const;
+/**
+ * A consumable: a potion, a bomb, a trap, special ammunition. Having one is enough to use it.
+ * It has levels like a weapon does: the numbers its text marks multiply by the level, and the
+ * price and the DC come from it (itemPrice and itemDc in @wander/rules).
+ */
+export const item = defineContentType({
+  id: 'item',
+  tab: 'Items',
+  label: { singular: label('Item', 'Item'), plural: label('Itens', 'Items') },
+  ids: { kind: 'counter', prefix: 'ITE', digits: 3 },
+  nameKey: 'name',
+  listColumns: ['status'],
+  fields: [
+    name,
+    { key: 'categories', type: 'tags', options: { tab: 'Categories', column: 'name' }, label: label('Categorias', 'Categories') },
+    { key: 'price', type: 'number', integer: true, min: 1, recommended: true, label: label('Preço no nível 1 (Pratas)', 'Price at level 1 (Silver)') },
+    { key: 'cast_time', type: 'enum', options: { tab: 'CastTimes', column: 'name' }, label: label('Tempo de uso (vazio na munição)', 'Use time (empty for ammunition)') },
+    { key: 'save_stat', type: 'enum', options: { tab: 'Stats', column: 'code' }, label: label('Teste do Alvo (vazio se não tem)', "Target's Test (empty if none)") },
+    { key: 'dc_stat', type: 'enum', options: { tab: 'Stats', column: 'code' }, label: label('Atributo somado à CD (vazio: o do Dano da Arma)', "Stat added to the DC (empty: the weapon's damage stat)") },
+    description(),
+    { key: 'notes', type: 'richtext', designer: true, label: label('Notas', 'Notes') },
+    inspiredBy,
+    stolenFrom,
+    source,
+    status,
+  ],
+});
+
+export const CONTENT_TYPES = [discipline, skill, condition, trait, keyword, equipment, characteristic, item] as const;
 
 export const contentType = (id: string) => {
   const type = CONTENT_TYPES.find((t) => t.id === id);

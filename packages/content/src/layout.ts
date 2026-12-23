@@ -9,7 +9,7 @@
 import { COST_UNITS, SOURCES, STATUS, type TabName } from './schema.ts';
 import { STAT_TYPES } from './stats.ts';
 
-const NUMBER = new Set(['level', 'cost_value', 'cost2_value', 'value', 'group', 'pd', 'pos_x', 'pos_y', 'hands', 'reach', 'range', 'points', 'crit_multiplier']);
+const NUMBER = new Set(['level', 'cost_value', 'cost2_value', 'value', 'group', 'pd', 'pos_x', 'pos_y', 'hands', 'reach', 'range', 'points', 'crit_multiplier', 'price']);
 
 export type ColumnLayout =
   | { columnType: 'DOUBLE' | 'BOOLEAN' }
@@ -37,7 +37,7 @@ export function columnLayout(tab: TabName, column: string): ColumnLayout | null 
 /** The tab and column a dropdown reads its options from, for columns that have one. */
 export function rangeRule(tab: TabName, column: string): string | null {
   if (column === 'discipline_id') return '=Disciplines!A2:A';
-  if (column === 'stat') return '=Stats!A2:A';
+  if (column === 'stat' || column === 'save_stat' || column === 'dc_stat') return '=Stats!A2:A';
   if (column === 'cast_time') return '=CastTimes!A2:A';
   if (column === 'cost_scale') return '=CostScales!A2:A';
   if (tab === 'TraitLevels' && column === 'tier') return '=TraitTiers!A2:A';

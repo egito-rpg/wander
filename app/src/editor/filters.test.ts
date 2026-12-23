@@ -7,7 +7,7 @@ function tables() {
   const t = emptyTables();
   t.Skills.push(
     { id: 'ARC-01', name: 'Disparo Arcano', discipline_id: 'ARC', source: 'Wander', status: 'playtest' },
-    { id: 'FOG-01', name: 'Bola de Fogo', discipline_id: 'FOG', source: 'Wander', status: 'official' },
+    { id: 'FOG-01', name: 'Bola de Fogo', discipline_id: 'FOG', categories: 'Magia, Fogo', source: 'Wander', status: 'official' },
     { id: 'OUT-01', name: 'Explosão', discipline_id: 'OUT', source: 'Outward', status: 'draft' },
     { id: 'RAS-01', name: 'Apagada', discipline_id: 'RAS', source: 'Wander', status: 'deleted' },
   );
@@ -23,6 +23,12 @@ test('live rows by default, the Trash on its own', () => {
 test('search matches the name or ID, ignoring case and accents', () => {
   expect(ids({ search: 'explosao' })).toEqual(['OUT-01']);
   expect(ids({ search: 'fog-' })).toEqual(['FOG-01']);
+});
+
+test('the tag filter finds a tag anywhere in the list, by its whole name', () => {
+  expect(ids({ tag: 'Fogo' })).toEqual(['FOG-01']);
+  expect(ids({ tag: 'Fog' })).toEqual([]);
+  expect(activeFilters({ ...NO_FILTERS, tag: 'Fogo' })).toBe(1);
 });
 
 test('dropdown filters combine', () => {

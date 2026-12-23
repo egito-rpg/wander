@@ -52,7 +52,7 @@ describe('IDs for rows typed in the grid', () => {
   });
 
   test('tabs without IDs of their own are left alone, and columns are found by header', () => {
-    expect(ID_TABS.sort()).toEqual(['Characteristics', 'Conditions', 'Equipment', 'Keywords', 'Skills', 'TraitLevels', 'Traits']);
+    expect(ID_TABS.sort()).toEqual(['Characteristics', 'Conditions', 'Equipment', 'Items', 'Keywords', 'Skills', 'TraitLevels', 'Traits']);
     expect(planIds('StatRequirements', header('StatRequirements'), [['HAB-0001', 1, 'ESP', 5]], {}).ids).toEqual([]);
     const reordered = ['name', 'status', 'id'];
     expect(planIds('Conditions', reordered, [['Molhado', 'draft', '']], { next_id_CON: 13 }).ids).toEqual([{ row: 0, id: 'CON-13' }]);
