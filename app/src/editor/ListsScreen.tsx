@@ -141,7 +141,7 @@ function RowForm({ list, tables, row, uses, auto, onDone }: { list: LookupList; 
   );
 }
 
-/** What the equipment score charges for hands, reach, range and damage types, and what a requirement pays for. */
+/** What the equipment score charges for reach, range and damage types, and what a requirement pays for. */
 function PointSettings({ tables }: { tables: Tables }) {
   const { t } = useLanguage();
   const { adapter, apply, refresh } = useEditorData();

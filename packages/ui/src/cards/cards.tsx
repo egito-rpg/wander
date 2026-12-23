@@ -14,7 +14,7 @@ import {
   translateName, type Characteristic, type Condition, type Discipline, type Equipment, type HeldCharacteristic, type Item, type Keyword, type Modifier, type Skill, type Status, type Trait,
 } from '@wander/rules';
 import { useContent } from '../ContentProvider.tsx';
-import { CastTime, Costs, Crest, NamedIcon, StatAbbr, StatIcon, StatRequirements, StatusIcon, Tag } from '../icons/GameIcons.tsx';
+import { CastTime, Costs, Crest, NamedIcon, Stat, StatRequirements, StatusIcon, Tag } from '../icons/GameIcons.tsx';
 import { Icon, Together, Word } from '../icons/Icon.tsx';
 import { ItemSlot, SkillSlot, Slot } from '../icons/Slot.tsx';
 import { useLanguage } from '../i18n/LanguageProvider.tsx';
@@ -65,21 +65,16 @@ function SkillFacts({ skill }: { skill: Skill }) {
 }
 
 function Modifiers({ modifiers }: { modifiers: Modifier[] }) {
-  const content = useContent();
-  const { language, t } = useLanguage();
+  const { t } = useLanguage();
   if (!modifiers.length) return null;
   return (
     <ul className={styles.modifiers} aria-label={t('card.modifiers')}>
-      {modifiers.map((m, i) => {
-        const stat = content.stats.find((s) => s.code === m.stat);
-        const name = stat ? (language === 'en' ? stat.abbr_en || stat.abbr_pt : stat.abbr_pt) : m.stat;
-        return (
-          <li key={i} data-sign={m.value >= 0 ? 'up' : 'down'}>
-            <StatIcon code={m.stat} size="text" before /> {name} {m.value >= 0 ? `+${m.value}` : `−${Math.abs(m.value)}`}
-            {m.temporary && <span className={styles.note}> ({t('card.temporary')})</span>}
-          </li>
-        );
-      })}
+      {modifiers.map((m, i) => (
+        <li key={i} data-sign={m.value >= 0 ? 'up' : 'down'}>
+          <Stat code={m.stat} size="text" /> {m.value >= 0 ? `+${m.value}` : `−${Math.abs(m.value)}`}
+          {m.temporary && <span className={styles.note}> ({t('card.temporary')})</span>}
+        </li>
+      ))}
     </ul>
   );
 }
@@ -253,18 +248,18 @@ function LevelStepper({ level, onLevel }: { level: number; onLevel: (level: numb
 function EquipmentFacts({ equipment, level, onLevel }: { equipment: Equipment; level: number; onLevel: (level: number) => void }) {
   const content = useContent();
   const { language, t } = useLanguage();
-  const { die, hands, reach, range, damage_stats, damage_types, no_levels } = equipment;
+  const { die, reach, range, damage_stats, damage_types } = equipment;
   const stats = statGroups(equipment);
   return (
     <dl className={styles.facts}>
-      {!no_levels && <LevelStepper level={level} onLevel={onLevel} />}
+      <LevelStepper level={level} onLevel={onLevel} />
       {die && (
         <div>
           <dt>{t('card.damage')}</dt>
           <dd>
-            <Together>{no_levels ? damageAt(die, 1) : <ScaledNumber each={damageAt(die, 1)} rolled={isRolled(die)}>{damageAt(die, level)}</ScaledNumber>}</Together>
+            <Together><ScaledNumber each={damageAt(die, 1)} rolled={isRolled(die)}>{damageAt(die, level)}</ScaledNumber></Together>
             {damage_stats.length > 0 && '+'}
-            {damage_stats.map((code, i) => <Fragment key={code}>{i > 0 && t('card.or')}<Together><StatIcon code={code} size="large" /><StatAbbr code={code} /></Together></Fragment>)}
+            {damage_stats.map((code, i) => <Fragment key={code}>{i > 0 && t('card.or')}<Stat code={code} size="large" /></Fragment>)}
           </dd>
           {damage_types.length > 0 && (
             <dd className={styles.damageTypes}>
@@ -276,10 +271,9 @@ function EquipmentFacts({ equipment, level, onLevel }: { equipment: Equipment; l
       {stats.length > 0 && (
         <div>
           <dt>{t('card.requirements')}</dt>
-          <dd><StatRequirements groups={stats} size="large" level={no_levels ? undefined : level} /></dd>
+          <dd><StatRequirements groups={stats} size="large" level={level} /></dd>
         </div>
       )}
-      {hands !== null && <div><dt>{t('card.hands')}</dt><dd>{hands}</dd></div>}
       {reach !== null && <div><dt>{t('card.reach')}</dt><dd>{reach}</dd></div>}
       {range !== null && <div><dt>{t('card.range')}</dt><dd>{range}</dd></div>}
     </dl>
@@ -287,7 +281,7 @@ function EquipmentFacts({ equipment, level, onLevel }: { equipment: Equipment; l
 }
 
 /** "Nome. Descrição": the name, then what it does with this equipment's numbers. */
-function HeldText({ held: { characteristic: c, value }, level }: { held: HeldCharacteristic; level: number }) {
+export function HeldText({ held: { characteristic: c, value }, level }: { held: HeldCharacteristic; level: number }) {
   const content = useContent();
   const { language } = useLanguage();
   const at = (field: string) => ({ tab: 'Characteristics' as const, id: c.id, field });
@@ -388,9 +382,9 @@ function ItemFacts({ item, level, onLevel }: { item: Item; level: number; onLeve
       {save_stat && (
         <div>
           <dt>{t('card.save')}</dt>
-          <dd><Together><StatIcon code={save_stat} size="large" /><StatAbbr code={save_stat} /></Together></dd>
+          <dd><Stat code={save_stat} size="large" /></dd>
           <dd className={styles.dc}>
-            {t('card.dc')} <ScaledText tip={t('card.dcTip', { dc: itemDc(1) })}>{itemDc(level)}</ScaledText> + {dc_stat ? <Together><StatIcon code={dc_stat} /><StatAbbr code={dc_stat} /></Together> : t('card.weaponStat')}
+            {t('card.dc')} <ScaledText tip={t('card.dcTip', { dc: itemDc(1) })}>{itemDc(level)}</ScaledText> + {dc_stat ? <Stat code={dc_stat} /> : t('card.weaponStat')}
           </dd>
         </div>
       )}

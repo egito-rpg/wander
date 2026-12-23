@@ -24,6 +24,9 @@ export interface Draft {
 export const typeById = (id: string) => (CONTENT_TYPES as readonly ContentType[]).find((t) => t.id === id)!;
 const text = (value: unknown) => (value === null || value === undefined ? '' : String(value).trim());
 
+/** What was typed in a number field: a number when it reads as one, else the text (so validation can say why). */
+export const toNumber = (raw: string): CellValue => (raw.trim() === '' ? '' : Number.isNaN(Number(raw.replace(',', '.'))) ? raw : Number(raw.replace(',', '.')));
+
 /** The columns a form edits for these fields: each field's own, plus the English column of a translatable one. */
 export function columnsOf(fields: readonly Field[]) {
   return fields.flatMap((f) => (f.type === 'subtable' || f.type === 'modifiers' ? [] : f.translatable ? [f.key, englishKey(f)] : [f.key]));

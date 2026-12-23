@@ -155,6 +155,15 @@
   margin-left: auto;
 }
 
+/* In the sheet view it always takes the room of an unsaved state, so the first edit never
+   wraps the toolbar onto another row and moves the cells down. */
+@media (min-width: 1000px) {
+  .saveBar[data-steady] {
+    justify-content: flex-end;
+    min-width: 410px;
+  }
+}
+
 .status {
   color: var(--color-muted);
   font: var(--text-strong, 600) var(--text-size, 15px)/1.6 var(--font-text);
@@ -323,6 +332,67 @@
 
 .filterBox[open] summary::before {
   content: '▾';
+}
+
+/* Sorting and grouping: each label sits beside its dropdown, and the two pairs wrap as a whole. */
+.arrange {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.arrange > * {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.arrangeSort {
+  display: flex;
+  gap: 6px;
+}
+
+.arrangeField {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.arrangeSort > .arrangeField {
+  flex: 1;
+  min-width: 0;
+}
+
+.direction {
+  flex: none;
+  padding: 4px 10px;
+}
+
+/* The divider above each group of rows. */
+.groupTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.listGroup,
+.cardGroup {
+  margin: 0;
+  color: var(--color-heading);
+}
+
+.listGroup {
+  padding: 6px 8px;
+  background: var(--color-sunken);
+  font: var(--text-strong, 600) var(--text-size, 17px)/1.35 var(--font-text);
+}
+
+/* Text never sits on the page's ground, so the divider is a window of its own. */
+.cardGroup {
+  padding: 8px 16px;
+  background: var(--color-window-bottom);
+  box-shadow: var(--frame);
+  font: var(--text-strong, 600) var(--text-size, 17px)/1.35 var(--font-text);
 }
 
 .listActions {
@@ -869,14 +939,14 @@
 .cardToolsMain {
   display: grid;
   gap: 8px;
-  max-width: 900px;
+  max-width: 960px;
   min-width: 0;
 }
 
 /* Wide screens: the bulk actions sit right of the filters instead of under them. */
 @media (min-width: 1100px) {
   .cardTools {
-    grid-template-columns: minmax(0, 900px) minmax(380px, 1fr);
+    grid-template-columns: minmax(0, 960px) minmax(380px, 1fr);
   }
 
   .cardTools .bulk {
@@ -915,6 +985,15 @@
 
   .cardTools .listTools > .input {
     width: 300px;
+  }
+
+  /* Narrow enough to share a line with "+ Criar", so the rows start higher. */
+  .cardTools .arrange > * {
+    flex: none;
+  }
+
+  .cardTools .arrangeField {
+    grid-template-columns: auto 150px;
   }
 
   .cardTools .filterBox {
@@ -1035,6 +1114,192 @@
 /* In the Cards view the filters sit side by side, so the cards start higher. */
 .cardsView .filters {
   grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+}
+
+/* --- sheet view -------------------------------------------------------------------- */
+
+/* Scrolls inside its own box, so the headers and the names stay in sight both ways. */
+.sheet {
+  /* What a cell adds around its text: its padding and line. */
+  --cell-edges: 13px;
+  /* The checkbox, its gap and the ID. */
+  --id-width: calc(var(--id-text) + 30px + var(--cell-edges));
+  --name-left: var(--id-width);
+  --name-right: calc(var(--name-left) + var(--name-text) + var(--cell-edges));
+  max-height: calc(100dvh - var(--below-toolbar) - var(--page-foot));
+  overflow: auto;
+  /* A cell moved to with the keyboard stops clear of the headers and the names. */
+  scroll-padding: 48px 16px 16px calc(var(--name-right) + 8px);
+  background: var(--color-window-bottom);
+  box-shadow: var(--frame);
+  font: var(--text-size, 15px) var(--font-text);
+}
+
+.sheet table {
+  table-layout: fixed;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  /* Whole pixels, or the lines between rows get lost under the columns that stay put. */
+  line-height: round(1.45em, 1px);
+}
+
+.sheet :is(th, td) {
+  position: relative;
+  padding: 5px 6px;
+  border: solid color-mix(in srgb, var(--color-border) 55%, transparent);
+  border-width: 0 1px 1px 0;
+  background: var(--color-window-bottom);
+  text-align: left;
+  vertical-align: top;
+}
+
+.sheet thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--color-sunken);
+  color: var(--color-heading);
+  font-weight: var(--text-strong, 600);
+  white-space: nowrap;
+}
+
+.sheet tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+
+.sheet tr > :nth-child(2) {
+  position: sticky;
+  left: var(--name-left);
+  z-index: 2;
+}
+
+.sheet thead tr > :nth-child(-n + 2) {
+  z-index: 4;
+}
+
+.sheet td[data-key] {
+  cursor: cell;
+  outline: none;
+}
+
+.sheet td:nth-child(2) {
+  font-weight: var(--text-strong, 600);
+}
+
+/* A group's divider crosses the whole sheet, and its title stays in sight while scrolling sideways. */
+.sheet .sheetGroup > th {
+  background: var(--color-sunken);
+  color: var(--color-heading);
+  font-weight: var(--text-strong, 600);
+}
+
+.sheetGroup .groupTitle {
+  position: sticky;
+  left: 6px;
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sheetHead .linkButton {
+  white-space: nowrap;
+  min-height: 28px;
+  padding: 0;
+}
+
+.sheet tr[aria-selected='true'] > th {
+  box-shadow: inset var(--pixel) 0 0 var(--color-accent);
+}
+
+/* Every cell is one line. A text that doesn't fit is cut short, and shown whole on hover (SheetTip.tsx). */
+.cellText {
+  overflow: hidden;
+  min-height: 1lh;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Only characteristics have a line each. */
+.cellLine {
+  display: block;
+  width: fit-content;
+}
+
+.tipText {
+  white-space: pre-line;
+}
+
+.tipTitle {
+  margin: 0;
+  color: var(--color-heading);
+}
+
+/* The cell takes the click, wherever it lands in it. */
+.sheet td > input[type='checkbox'] {
+  pointer-events: none;
+}
+
+.sheet td[data-edited] {
+  background: color-mix(in srgb, var(--color-warn) 16%, var(--color-window-bottom));
+}
+
+.sheet td[aria-invalid] {
+  box-shadow: inset 0 0 0 1px var(--color-bad), inset 0 calc(var(--pixel) * -1) 0 var(--color-bad);
+}
+
+.sheet td[data-active] {
+  box-shadow: inset 0 0 0 var(--pixel) var(--color-accent);
+}
+
+.sheet td[data-editing] {
+  z-index: 5;
+}
+
+/* The control sits over the cell and may be bigger than it, so editing never moves the lines. */
+.cellEditor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: 480px;
+  background: var(--color-window-bottom);
+  box-shadow: 0 0 0 var(--pixel) var(--color-accent);
+  cursor: auto;
+}
+
+.cellEditor .textarea {
+  display: block;
+  field-sizing: content;
+  width: 440px;
+  max-width: 100%;
+  min-height: 120px;
+  max-height: 320px;
+}
+
+.cellEditor :is(.tags, .quickCreate) {
+  padding: 6px;
+}
+
+.childDialog {
+  width: min(760px, calc(100vw - 32px));
+}
+
+/* On a phone only the names stay in sight, or there'd be no room for the rest. */
+@media (max-width: 700px) {
+  .sheet {
+    --name-left: 0px;
+  }
+
+  .sheet tr > :first-child {
+    left: auto;
+  }
 }
 
 /* The Lists screen: names skills and traits pick from. */

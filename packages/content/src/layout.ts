@@ -9,13 +9,13 @@
 import { COST_UNITS, SOURCES, STATUS, type TabName } from './schema.ts';
 import { STAT_TYPES } from './stats.ts';
 
-const NUMBER = new Set(['level', 'cost_value', 'cost2_value', 'value', 'group', 'pd', 'pos_x', 'pos_y', 'hands', 'reach', 'range', 'points', 'crit_multiplier', 'price']);
+const NUMBER = new Set(['level', 'cost_value', 'cost2_value', 'value', 'group', 'pd', 'pos_x', 'pos_y', 'reach', 'range', 'points', 'crit_multiplier', 'price']);
 
 export type ColumnLayout =
   | { columnType: 'DOUBLE' | 'BOOLEAN' }
   | { columnType: 'DROPDOWN'; dataValidationRule: { condition: { type: 'ONE_OF_LIST'; values: { userEnteredValue: string }[] } } };
 
-const BOOLEAN = new Set(['temporary', 'no_levels', 'on_crit', 'points_per_value']);
+const BOOLEAN = new Set(['temporary', 'on_crit', 'points_per_value']);
 
 const list = (values: readonly string[]): ColumnLayout => ({
   columnType: 'DROPDOWN',

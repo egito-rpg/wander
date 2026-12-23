@@ -7,8 +7,8 @@
  * actions show under it once something is checked, so nothing needs leaving full screen.
  */
 import { memo, useCallback, useMemo } from 'react';
-import { loadContent, type Skill } from '@wander/rules';
-import { ContentProvider, SkillGraph } from '@wander/ui';
+import type { Skill } from '@wander/rules';
+import { SkillGraph, useContent } from '@wander/ui';
 import { CardFrame, toggled } from './CardFrame.tsx';
 import { SelectAll, SelectedActions } from './bulk.tsx';
 import { AllNotesToggle, CardTools, useProblemCounts, type CardViewProps } from './CardsView.tsx';
@@ -20,7 +20,7 @@ const text = (value: unknown) => (value === null || value === undefined ? '' : S
 
 export const GraphView = memo(function GraphView(props: CardViewProps) {
   const { type, tables, problems, filters, checked, onChecked, notes, onOpen } = props;
-  const content = useMemo(() => loadContent(tables, { includeDeleted: true }), [tables]);
+  const content = useContent();
   const rowIds = filterRows(type, tables, filters).map((r) => text(r.id));
   const key = rowIds.join(',');
   // The same array while the filters show the same rows, so the graph keeps its layout.
@@ -44,27 +44,25 @@ export const GraphView = memo(function GraphView(props: CardViewProps) {
 
   return (
     <section className={styles.cardsView}>
-      <CardTools {...props} rowIds={rowIds} />
-      <ContentProvider content={content}>
-        <SkillGraph
-          skills={skills}
-          renderCard={renderCard}
-          fullscreenTools={(
-            <div className={styles.floatingTools}>
-              <details className={styles.filterBox}>
-                <summary><FilterLabel filters={filters} /></summary>
-                <div className={styles.floatingFilters}>
-                  <SearchBox filters={filters} onFilters={props.onFilters} />
-                  <FilterSelects type={type} tables={tables} filters={filters} onFilters={props.onFilters} />
-                  <AllNotesToggle type={type} notes={notes} rowIds={rowIds} />
-                  <SelectAll rowIds={rowIds} onChecked={onChecked} />
-                </div>
-              </details>
-              <SelectedActions type={type} tables={tables} checked={checked} onChecked={onChecked} trash={filters.trash} onBulkDone={props.onBulkDone} />
-            </div>
-          )}
-        />
-      </ContentProvider>
+      <CardTools {...props} rowIds={rowIds} arranged={false} />
+      <SkillGraph
+        skills={skills}
+        renderCard={renderCard}
+        fullscreenTools={(
+          <div className={styles.floatingTools}>
+            <details className={styles.filterBox}>
+              <summary><FilterLabel filters={filters} /></summary>
+              <div className={styles.floatingFilters}>
+                <SearchBox filters={filters} onFilters={props.onFilters} />
+                <FilterSelects type={type} tables={tables} filters={filters} onFilters={props.onFilters} />
+                <AllNotesToggle type={type} notes={notes} rowIds={rowIds} />
+                <SelectAll rowIds={rowIds} onChecked={onChecked} />
+              </div>
+            </details>
+            <SelectedActions type={type} tables={tables} checked={checked} onChecked={onChecked} trash={filters.trash} onBulkDone={props.onBulkDone} />
+          </div>
+        )}
+      />
     </section>
   );
 });

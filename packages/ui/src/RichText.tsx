@@ -8,14 +8,14 @@
  * An equipment's or item's texts have numbers that depend on its level and value (`[2/nível]`, `[X]`,
  * see splitNumbers in @wander/rules), shown already worked out.
  *
- * Line breaks in the text are kept. The popover's own text is plain: nesting popovers
+ * Line breaks in the text are kept. The popover's own text has only its stats drawn: nesting popovers
  * inside popovers would make a phone screen unusable.
  */
 import * as Popover from '@radix-ui/react-popover';
 import { Fragment, useMemo } from 'react';
 import { inLanguage, rollAt, splitNumbers, type TextNumber } from '@wander/rules';
 import { useContent } from './ContentProvider.tsx';
-import { decorate } from './icons/decorate.tsx';
+import { decorate, StatText } from './icons/decorate.tsx';
 import { Icon, Together } from './icons/Icon.tsx';
 import { iconOf } from './icons/meanings.ts';
 import type { IconName } from './icons/sheet.ts';
@@ -115,7 +115,7 @@ function KeywordPopover({ term, label }: { term: Term; label: string }) {
       <Popover.Portal>
         <Popover.Content className={styles.popover} sideOffset={6} collisionPadding={12}>
           <strong className={styles.title}>{info.title}</strong>
-          {info.body && <p className={styles.body}>{info.body}</p>}
+          {info.body && <p className={styles.body}><StatText text={info.body} /></p>}
           {info.url && (
             <a className={styles.link} href={info.url} target="_blank" rel="noreferrer">
               {t('card.rules')}

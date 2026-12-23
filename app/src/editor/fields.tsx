@@ -1,22 +1,23 @@
 /**
  * One control per field type, so the form is generated from the content types:
  * text and links are inputs, rich text a textarea, numbers number inputs, enums and
- * references dropdowns (with type-ahead when there are many options), tags chips,
+ * references dropdowns (with type-ahead when there are many options), stats their symbols, tags chips,
  * subtables a list of child rows, modifiers a list of stat changes.
  */
 import { Fragment, memo, useId, useState } from 'react';
 import { ANY_STAT, englishKey, type Field, type Tables } from '@wander/content';
 import { usesValue } from '@wander/rules';
-import { NamedIcon, useLanguage } from '@wander/ui';
+import { NamedIcon, StatPicker, useLanguage } from '@wander/ui';
 import type { ChildRow, Children } from '../adapters/sheets/adapter.ts';
 import type { CellValue } from '../adapters/sheets/transport.ts';
-import { columnsOf, nextChildId } from './draft.ts';
+import { columnsOf, nextChildId, toNumber } from './draft.ts';
 import { nextGroup, requirementGroups } from './groups.ts';
 import { CREATE_NEW, listOf, QuickCreate } from './QuickCreate.tsx';
-import { groupRuns, optionsFor, type Option } from './options.ts';
+import { groupRuns, isLong, MODIFIER_STAT, optionsFor, picksStats, splitTags, type Option } from './options.ts';
 import styles from './editor.module.css';
 
 const text = (value: unknown) => (value === null || value === undefined ? '' : String(value));
+/** A modifier's stat, which isn't a field of a content type. */
 
 /**
  * A long list of choices for type-ahead. Its options come from the cache, so it re-renders
@@ -41,9 +42,6 @@ export function Options({ options }: { options: Option[] }) {
   );
 }
 
-/** A number input's value: a number when it reads as one, else the text (so validation can say why). */
-const toNumber = (raw: string): CellValue => (raw.trim() === '' ? '' : Number.isNaN(Number(raw.replace(',', '.'))) ? raw : Number(raw.replace(',', '.')));
-
 interface FieldProps {
   field: Field;
   value: CellValue;
@@ -53,10 +51,30 @@ interface FieldProps {
   compact?: boolean;
 }
 
-export function FieldInput({ field, value, onChange, tables, problems = [], compact }: FieldProps) {
-  const { language, t } = useLanguage();
+/** A field's control with its label and problems, as the form shows it. */
+export function FieldInput({ field, problems = [], compact, ...control }: FieldProps) {
+  const { language } = useLanguage();
   const id = useId();
-  const label = field.label[language];
+  return (
+    <div className={compact ? styles.fieldCompact : styles.field} data-invalid={problems.length > 0 || undefined}>
+      <label htmlFor={id} className={styles.label}>
+        {field.label[language]}
+        {field.required && <span className={styles.required} aria-hidden> *</span>}
+      </label>
+      <FieldControl id={id} field={field} compact={compact} {...control} />
+      {problems.map((p) => <p key={p} className={styles.problem}>{p}</p>)}
+    </div>
+  );
+}
+
+/** Only the control, for a place that names the field itself (a cell of the sheet view, under its column's header). */
+export function FieldControl({ id, field, value, onChange, tables, compact, placeholder, inCell }: Omit<FieldProps, 'problems'> & {
+  id: string;
+  placeholder?: string;
+  /** Over a cell of the sheet view, where picking from a list needs no button to open it. */
+  inCell?: boolean;
+}) {
+  const { language, t } = useLanguage();
   const options = optionsFor(field, tables, language);
   // Fields picking from a list of names (categories, tiers...) can add a new name in place.
   const list = field.type === 'enum' || field.type === 'tags' ? listOf(field.options) : undefined;
@@ -64,14 +82,28 @@ export function FieldInput({ field, value, onChange, tables, problems = [], comp
   let control;
 
   if (field.type === 'richtext') {
-    control = <textarea id={id} className={styles.textarea} value={text(value)} onChange={(e) => onChange(e.target.value)} rows={compact ? 2 : 5} />;
+    control = <textarea id={id} className={styles.textarea} value={text(value)} onChange={(e) => onChange(e.target.value)} rows={compact ? 2 : 5} placeholder={placeholder} />;
   } else if (field.type === 'number') {
     control = <input id={id} className={styles.input} inputMode="decimal" value={text(value)} onChange={(e) => onChange(toNumber(e.target.value))} />;
   } else if (field.type === 'boolean') {
     control = <input id={id} type="checkbox" className={styles.checkbox} checked={value === true} onChange={(e) => onChange(e.target.checked)} />;
+  } else if (picksStats(field)) {
+    control = (
+      <StatPicker
+        id={id}
+        className={styles.input}
+        label={field.label[language]}
+        options={options!}
+        value={splitTags(text(value))}
+        multiple={field.type === 'tags'}
+        required={field.required}
+        inline={inCell}
+        onChange={(codes) => onChange(codes.join(', '))}
+      />
+    );
   } else if (field.type === 'tags') {
     control = <TagsInput id={id} value={text(value)} options={options} onChange={onChange} canCreate={!!list} onCreate={() => setCreating(true)} />;
-  } else if (options && options.length > 60) {
+  } else if (options && isLong(options)) {
     // Many choices (skills, levels): type to filter.
     const list = `${id}-list`;
     control = (
@@ -92,15 +124,11 @@ export function FieldInput({ field, value, onChange, tables, problems = [], comp
       </select>
     );
   } else {
-    control = <input id={id} className={styles.input} type={field.type === 'url' ? 'url' : 'text'} value={text(value)} onChange={(e) => onChange(e.target.value)} />;
+    control = <input id={id} className={styles.input} type={field.type === 'url' ? 'url' : 'text'} value={text(value)} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />;
   }
 
   return (
-    <div className={compact ? styles.fieldCompact : styles.field} data-invalid={problems.length > 0 || undefined}>
-      <label htmlFor={id} className={styles.label}>
-        {label}
-        {field.required && <span className={styles.required} aria-hidden> *</span>}
-      </label>
+    <>
       {control}
       {creating && list && (
         <QuickCreate
@@ -109,13 +137,11 @@ export function FieldInput({ field, value, onChange, tables, problems = [], comp
           onCreated={(name) => {
             setCreating(false);
             if (field.type !== 'tags') return onChange(name);
-            const tags = text(value).split(',').map((s) => s.trim()).filter(Boolean);
-            onChange([...tags, name].join(', '));
+            onChange([...splitTags(text(value)), name].join(', '));
           }}
         />
       )}
-      {problems.map((p) => <p key={p} className={styles.problem}>{p}</p>)}
-    </div>
+    </>
   );
 }
 
@@ -142,7 +168,7 @@ function TagsInput({ id, value, options, onChange, canCreate, onCreate }: {
   onCreate?: () => void;
 }) {
   const { t } = useLanguage();
-  const tags = value.split(',').map((s) => s.trim()).filter(Boolean);
+  const tags = splitTags(value);
   const set = (next: string[]) => onChange(next.join(', '));
   return (
     <div className={styles.tags}>
@@ -302,18 +328,15 @@ function ChildRowView({ field, row, tables, onChange, onRemove }: {
 }
 
 function ModifiersEditor({ rows, onChange, tables }: { rows: ChildRow[]; onChange: (rows: ChildRow[]) => void; tables: Tables }) {
-  const { t } = useLanguage();
-  const stats = tables.Stats.map((s) => text(s.code)).filter((code) => code && code !== ANY_STAT).sort((a, b) => a.localeCompare(b, 'pt'));
+  const { language, t } = useLanguage();
+  const stats = optionsFor(MODIFIER_STAT, tables, language)!.filter((o) => o.value !== ANY_STAT);
   const update = (i: number, row: ChildRow) => onChange(rows.map((r, j) => (j === i ? row : r)));
   return (
     <fieldset className={styles.subtable}>
       <legend className={styles.legend}>{t('card.modifiers')}</legend>
       {rows.map((row, i) => (
         <div key={i} className={styles.modifier}>
-          <select className={styles.input} aria-label="stat" value={text(row.stat)} onChange={(e) => update(i, { ...row, stat: e.target.value })}>
-            <option value="">{t('editor.choose')}</option>
-            {stats.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
+          <StatPicker className={styles.input} label={MODIFIER_STAT.label[language]} options={stats} value={splitTags(text(row.stat))} required onChange={([stat]) => update(i, { ...row, stat })} />
           <input className={styles.input} aria-label="value" inputMode="decimal" value={text(row.value)} onChange={(e) => update(i, { ...row, value: toNumber(e.target.value) })} />
           <label className={styles.inline}>
             <input type="checkbox" checked={row.temporary === true} onChange={(e) => update(i, { ...row, temporary: e.target.checked })} /> {t('card.temporary')}

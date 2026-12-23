@@ -63,5 +63,5 @@ export const statusIcon = (status: string): IconName | undefined => BY_STATUS[st
 /** The Editor's tabs (content types, then the other screens) and views. */
 export const TAB_ICONS: Record<string, IconName> = {
   discipline: 'book', skill: 'clash', condition: 'poison', trait: 'scales', keyword: 'greenbook', equipment: 'sword', characteristic: 'gear', item: 'potion', translations: 'letters', lists: 'scroll',
-  list: 'list', cards: 'cards', graph: 'links',
+  list: 'list', sheet: 'quill', cards: 'cards', graph: 'links',
 };

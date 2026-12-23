@@ -12,6 +12,7 @@ import type { CellValue } from '../adapters/sheets/transport.ts';
 import { dependentsOf, goesWith } from './dependents.ts';
 import { useEditorData } from './EditorData.tsx';
 import { FieldInput } from './fields.tsx';
+import { cellText } from './sheetCells.ts';
 import styles from './editor.module.css';
 
 type Action =
@@ -184,7 +185,7 @@ function Confirm({ type, tables, ids, action, busy, error, onCancel, onConfirm }
     : action.kind === 'forever' ? t('editor.confirmForever', { count })
     : action.kind === 'status' ? t('editor.confirmStatus', { count, value: statusName(action.value) })
     : action.kind === 'restore' ? t('editor.confirmRestore', { count, value: statusName(action.value) })
-    : t('editor.confirmField', { count, field: action.field.label[language], value: text(action.value) || '—' });
+    : t('editor.confirmField', { count, field: action.field.label[language], value: cellText(action.field, action.value, tables, language) || '—' });
   const removes = action.kind === 'delete' || action.kind === 'forever';
   const dependents = removes ? dependentsOf(tables, type, ids) : [];
   const going = action.kind === 'forever' ? Object.entries(goesWith(tables, type, ids)) : [];

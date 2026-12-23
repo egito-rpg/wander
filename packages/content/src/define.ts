@@ -20,6 +20,12 @@ interface FieldBase {
   /** The column in the content type's tab (or in the subtable's tab). */
   key: string;
   label: Label;
+  /** A shorter name for the header of its column in the sheet view, where the label is the tooltip. */
+  short?: Label;
+  /** For a column that holds one language's version of something: the sheet view shows it only while the site is in that language. */
+  language?: keyof Label;
+  /** The field whose column in the sheet view shows this one too, when a row only ever fills in one of the two. */
+  sheetColumn?: string;
   /** Saving is refused while it's empty. */
   required?: boolean;
   /** A warning while it's empty, but the row can still be saved (a draft). */
@@ -66,6 +72,8 @@ export type Field = FieldBase &
         oneOf?: readonly string[];
         /** What the button for another box of rows says, when the rows aren't requirements. */
         addLabel?: Label;
+        /** The sheet view gives each of these rows a line of its own, not one line for all. */
+        linePerRow?: boolean;
       }
     /** Rows in Modifiers whose origin_id is this row's ID. */
     | { type: 'modifiers' }

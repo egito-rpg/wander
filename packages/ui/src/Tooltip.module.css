@@ -13,3 +13,11 @@
   font: 27px/1.1 var(--font-title);
   pointer-events: none;
 }
+
+.tip[data-long] {
+  --icon-margin: -4px 1px;
+  max-width: min(440px, calc(100vw - 24px));
+  padding: 10px 14px;
+  color: var(--color-txt);
+  font: var(--text-size, 16px)/1.5 var(--font-text);
+}

@@ -1,6 +1,6 @@
 /**
- * Search, filters, Trash and "+ Criar": the bar above every Editor view, so the list,
- * the cards and the graph always show the same rows. The search box and the filter
+ * Search, filters, sorting, grouping, Trash and "+ Criar": the bar above every Editor view,
+ * so the list, the sheet, the cards and the graph always show the same rows. The search box and the filter
  * dropdowns are their own components too, for the graph's full screen panel.
  */
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import type { ContentType, Field, Tables } from '@wander/content';
 import { Icon, useLanguage } from '@wander/ui';
 import { Options } from './fields.tsx';
 import { optionsFor } from './options.ts';
+import { groupFields, sortFields } from './arrange.ts';
 import { activeFilters, type Filters } from './filters.ts';
 import styles from './editor.module.css';
 
@@ -46,6 +47,32 @@ export function FilterSelects({ type, tables, filters, onFilters }: FilterProps)
   );
 }
 
+/** "Ordenar por", with its direction, and "Agrupar por". */
+function ArrangeSelects({ type, filters, onFilters }: Omit<FilterProps, 'tables'>) {
+  const { language, t } = useLanguage();
+  const select = (key: 'sort' | 'group', label: string, none: string, fields: Field[]) => (
+    <label className={styles.arrangeField}>
+      {label}
+      <select className={styles.input} value={filters[key]} onChange={(e) => onFilters({ ...filters, [key]: e.target.value })}>
+        <option value="">{none}</option>
+        {fields.map((f) => <option key={f.key} value={f.key}>{f.label[language]}</option>)}
+      </select>
+    </label>
+  );
+  const direction = t(filters.descending ? 'editor.descending' : 'editor.ascending');
+  return (
+    <div className={styles.arrange}>
+      <div className={styles.arrangeSort}>
+        {select('sort', t('editor.sortBy'), t('editor.sortDefault'), sortFields(type))}
+        <button type="button" className={`${styles.secondary} ${styles.direction}`} aria-label={direction} data-tip={direction} onClick={() => onFilters({ ...filters, descending: !filters.descending })}>
+          {filters.descending ? '▼' : '▲'}
+        </button>
+      </div>
+      {select('group', t('editor.groupBy'), t('editor.groupNone'), groupFields(type))}
+    </div>
+  );
+}
+
 /** "Filtros", with how many are on. */
 export function FilterLabel({ filters }: { filters: Filters }) {
   const { t } = useLanguage();
@@ -53,7 +80,8 @@ export function FilterLabel({ filters }: { filters: Filters }) {
   return <>{active ? t('editor.filtersActive', { count: active }) : t('editor.filters')}</>;
 }
 
-export function ListTools({ type, tables, filters, onFilters, count, onCreate }: FilterProps & { count: number; onCreate: () => void }) {
+/** `arranged`: false for the graph, which places its cards by what they require. */
+export function ListTools({ type, tables, filters, onFilters, count, onCreate, arranged = true }: FilterProps & { count: number; onCreate: () => void; arranged?: boolean }) {
   const { language, t } = useLanguage();
   // Open on wide screens, folded on a phone, where the rows matter more than the filters.
   const [open, setOpen] = useState(() => typeof matchMedia === 'undefined' || matchMedia('(min-width: 901px)').matches);
@@ -66,6 +94,7 @@ export function ListTools({ type, tables, filters, onFilters, count, onCreate }:
         <summary><Icon name="lens" /><FilterLabel filters={filters} /></summary>
         <FilterSelects type={type} tables={tables} filters={filters} onFilters={onFilters} />
       </details>
+      {arranged && <ArrangeSelects type={type} filters={filters} onFilters={onFilters} />}
       <div className={styles.listActions}>
         {/* Names the type, so it reads as creating a row and not as adding a filter. */}
         <button type="button" className={styles.primary} onClick={onCreate}>+ {t('editor.newOf', { type: type.label.singular[language] })}</button>

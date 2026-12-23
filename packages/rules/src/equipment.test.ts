@@ -13,8 +13,9 @@ function data(): Tables {
     { id: 'CAR-001', name: 'Afiada', points: 3, description: 'Soma [1/nível] ao Dano.', status: 'alpha' },
     { id: 'CAR-002', name: 'Rasgar', on_crit: true, points: 1, points_per_value: true, description: 'Causa [X] de Sangramento.', status: 'alpha' },
     { id: 'CAR-003', name: 'Tombar', on_crit: true, points: 1, description: 'Derruba o Alvo.', status: 'alpha' },
+    { id: 'CAR-004', name: 'Duas Mãos', points: -6, description: 'Só com as duas mãos.', status: 'alpha' },
   );
-  t.Equipment.push({ id: 'EQP-001', name: 'Garfo', category: 'Talheres', hands: 2, die: 'd8', damage_stats: 'FIS, TEC', damage_types: 'Corte, Perfuração', reach: 2, status: 'alpha' });
+  t.Equipment.push({ id: 'EQP-001', name: 'Garfo', category: 'Talheres', die: 'd8', damage_stats: 'FIS, TEC', damage_types: 'Corte, Perfuração', reach: 2, status: 'alpha' });
   t.EquipmentRequirements.push(
     { equipment_id: 'EQP-001', group: 1, stat: 'FIS', value: 3 },
     { equipment_id: 'EQP-001', group: 1, stat: 'TEC', value: 3 },
@@ -24,8 +25,9 @@ function data(): Tables {
     { equipment_id: 'EQP-001', group: 1, characteristic_id: 'CAR-001' },
     { equipment_id: 'EQP-001', group: 2, characteristic_id: 'CAR-002', value: 3 },
     { equipment_id: 'EQP-001', group: 2, characteristic_id: 'CAR-003' },
+    { equipment_id: 'EQP-001', group: 3, characteristic_id: 'CAR-004' },
   );
-  const settings = { two_hands: -6, reach: 2, ranged: 3, damage_type: 0.5, or: 1.5, per_requirement: 3, tolerance: 2 };
+  const settings = { reach: 2, ranged: 3, damage_type: 0.5, or: 1.5, per_requirement: 3, tolerance: 2 };
   t.Config.push(...Object.entries(settings).map(([key, value]) => ({ key: `points_${key}`, value })));
   return t;
 }
@@ -58,7 +60,7 @@ describe('numbers in a text', () => {
 describe('the score', () => {
   test('adds each feature, and only the best of the crit effects to pick from', () => {
     const { lines, total, budget, gap, balanced, missing } = score(data());
-    expect(lines.map((l) => [l.kind, l.points])).toEqual([['die', 10], ['hands', -6], ['reach', 2], ['types', 0.5], ['or', 1.5], ['characteristic', 3], ['crit', 3]]);
+    expect(lines.map((l) => [l.kind, l.points])).toEqual([['die', 10], ['reach', 2], ['types', 0.5], ['or', 1.5], ['characteristic', 3], ['characteristic', -6], ['crit', 3]]);
     expect({ total, budget, gap, balanced, missing }).toEqual({ total: 14, budget: 12, gap: 2, balanced: true, missing: [] });
   });
 
@@ -82,13 +84,13 @@ describe('the score', () => {
       expect(columns.filter((c) => /points|multiplier/.test(c))).toEqual([]);
       expect(tables.Config).toEqual([]);
     }
-    expect(visibleTables(data(), 'alpha').tables.EquipmentCharacteristics).toHaveLength(3);
+    expect(visibleTables(data(), 'alpha').tables.EquipmentCharacteristics).toHaveLength(4);
   });
 });
 
 test('characteristics sharing a group are alternatives', () => {
   const content = loadContent(data());
-  expect(characteristicGroups(content, content.equipment[0]).map((g) => g.map((h) => h.characteristic.name))).toEqual([['Afiada'], ['Rasgar', 'Tombar']]);
+  expect(characteristicGroups(content, content.equipment[0]).map((g) => g.map((h) => h.characteristic.name))).toEqual([['Afiada'], ['Rasgar', 'Tombar'], ['Duas Mãos']]);
 });
 
 test('"Qualquer" is met by any attribute, never by a resource', () => {

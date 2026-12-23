@@ -65,11 +65,11 @@ export function characteristicGroups(content: Content, equipment: Equipment): He
 /* --- score ------------------------------------------------------------------------ */
 
 /** Config keys of the points that don't come from a characteristic or a die. */
-export const POINT_SETTINGS = ['points_two_hands', 'points_reach', 'points_ranged', 'points_damage_type', 'points_or', 'points_per_requirement', 'points_tolerance'] as const;
+export const POINT_SETTINGS = ['points_reach', 'points_ranged', 'points_damage_type', 'points_or', 'points_per_requirement', 'points_tolerance'] as const;
 export type PointSetting = (typeof POINT_SETTINGS)[number];
 
 export type ScoreLine = { points: number } & (
-  | { kind: 'die' | 'hands' | 'reach' | 'range' | 'types' | 'or' }
+  | { kind: 'die' | 'reach' | 'range' | 'types' | 'or' }
   /** One line per group of characteristics, and one for all the crit effects together. */
   | { kind: 'characteristic' | 'crit'; held: HeldCharacteristic[] }
 );
@@ -100,7 +100,6 @@ export function equipmentScore(content: Content, equipment: Equipment): Equipmen
 
   const die = content.dice.find((d) => d.name === equipment.die);
   if (equipment.die) lines.push({ kind: 'die', points: known(die?.points ?? null, equipment.die) });
-  if ((equipment.hands ?? 1) > 1) lines.push({ kind: 'hands', points: setting('points_two_hands') });
   if ((equipment.reach ?? 1) > 1) lines.push({ kind: 'reach', points: setting('points_reach') * (equipment.reach! - 1) });
   if (equipment.range) lines.push({ kind: 'range', points: setting('points_ranged') + setting('points_reach') * (equipment.range - 1) });
   if (equipment.damage_types.length > 1) lines.push({ kind: 'types', points: setting('points_damage_type') * (equipment.damage_types.length - 1) });

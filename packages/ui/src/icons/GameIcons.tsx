@@ -7,7 +7,7 @@ import { inLanguage, translateName, type Cost, type Status, type StatRequirement
 import { useContent } from '../ContentProvider.tsx';
 import { useLanguage } from '../i18n/LanguageProvider.tsx';
 import { ScaledNumber } from '../ScaledNumber.tsx';
-import { Icon, Together, Word, type IconSize } from './Icon.tsx';
+import { Icon, Spoken, Together, Word, type IconSize } from './Icon.tsx';
 import { disciplineIcon, iconOf, statIcon, statusIcon, TAB_ICONS } from './meanings.ts';
 import styles from './GameIcons.module.css';
 
@@ -27,24 +27,20 @@ export function Tag({ name }: { name: string }) {
   return <span className={styles.tag} data-tip={label} tabIndex={0}><Icon name={icon} size="large" /><Word>{label}</Word></span>;
 }
 
-export function StatIcon({ code, size = 'small', before }: { code: string; size?: IconSize; before?: boolean }) {
+/**
+ * A stat, always as its symbol and never as "ESP" (decided 2026-12-23). The tooltip and screen
+ * readers say its name. Only a stat without a symbol shows its name instead.
+ */
+export function Stat({ code, size = 'small' }: { code: string; size?: IconSize }) {
   const content = useContent();
   const { language } = useLanguage();
   const stat = content.stats.find((s) => s.code === code);
+  const name = stat ? (language === 'en' && stat.name_en) || stat.name_pt : code;
   const icon = statIcon(code);
-  if (!stat || !icon) return null;
-  return <Icon name={icon} size={size} before={before} tip={language === 'en' ? stat.name_en || stat.name_pt : stat.name_pt} />;
+  return icon ? <><Icon name={icon} size={size} tip={name} /><Spoken>{name}</Spoken></> : <>{name}</>;
 }
 
-/** "ESP", hidden next to its symbol in "Só símbolos". */
-export function StatAbbr({ code }: { code: string }) {
-  const content = useContent();
-  const { language } = useLanguage();
-  const stat = content.stats.find((s) => s.code === code);
-  return <Word>{stat ? (language === 'en' && stat.abbr_en) || stat.abbr_pt : code}</Word>;
-}
-
-/** "5 ESP", "(5 FÍS ou 5 TÉC) 5 INS". Each inner list is a group where any one is enough. `level`: a weapon's, which multiplies them. */
+/** Each stat's symbol and the value it asks for, "(💪 5 ou 🔧 5) 🧘 5". Each inner list is a group where any one is enough. `level`: a weapon's, which multiplies them. */
 export function StatRequirements({ groups, size, level }: { groups: StatRequirement[][]; size?: IconSize; level?: number }) {
   const content = useContent();
   const { t } = useLanguage();
@@ -56,7 +52,7 @@ export function StatRequirements({ groups, size, level }: { groups: StatRequirem
         {group.map(({ stat, value }, i) => (
           <Fragment key={i}>
             {i > 0 && ` ${t('card.or')} `}
-            <Together><StatIcon code={stat} size={size} />{level ? <ScaledNumber each={value}>{value * level}</ScaledNumber> : value} <StatAbbr code={stat} /></Together>
+            <Together><Stat code={stat} size={size} />{level ? <ScaledNumber each={value}>{value * level}</ScaledNumber> : value}</Together>
           </Fragment>
         ))}
         {boxed && ')'}

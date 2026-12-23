@@ -14,7 +14,7 @@ const inspiredBy = { key: 'inspired_by', type: 'text', designer: true, label: la
 const stolenFrom = { key: 'stolen_from', type: 'text', designer: true, label: label('Roubado de', 'Stolen from') } as const satisfies Field;
 const description = (recommended = true) =>
   ({ key: 'description', type: 'richtext', minLength: 4, recommended, translatable: true, label: label('Descrição', 'Description') }) as const satisfies Field;
-const modifiers = { key: 'modifiers', type: 'modifiers', label: label('Modificadores', 'Modifiers') } as const satisfies Field;
+const modifiers = { key: 'modifiers', type: 'modifiers', label: label('Modificadores', 'Modifiers'), short: label('Mod.', 'Mod.') } as const satisfies Field;
 
 export const discipline = defineContentType({
   id: 'discipline',
@@ -25,8 +25,8 @@ export const discipline = defineContentType({
   listColumns: ['source', 'status'],
   fields: [
     name,
-    { key: 'color_dark', type: 'color', label: label('Cor (tema escuro)', 'Color (dark theme)') },
-    { key: 'color_light', type: 'color', label: label('Cor (tema claro)', 'Color (light theme)') },
+    { key: 'color_dark', type: 'color', label: label('Cor (tema escuro)', 'Color (dark theme)'), short: label('Escuro', 'Dark') },
+    { key: 'color_light', type: 'color', label: label('Cor (tema claro)', 'Color (light theme)'), short: label('Claro', 'Light') },
     { key: 'icon', type: 'text', label: label('Ícone', 'Icon') },
     description(false),
     source,
@@ -46,11 +46,11 @@ export const skill = defineContentType({
   keywordSource: true,
   fields: [
     name,
-    { key: 'discipline_id', type: 'reference', to: 'discipline', required: true, label: label('Disciplina', 'Discipline') },
-    { key: 'level', type: 'number', integer: true, min: 1, required: true, label: label('Nível', 'Level') },
+    { key: 'discipline_id', type: 'reference', to: 'discipline', required: true, label: label('Disciplina', 'Discipline'), short: label('Disc.', 'Disc.') },
+    { key: 'level', type: 'number', integer: true, min: 1, required: true, label: label('Nível', 'Level'), short: label('Nv.', 'Lv.') },
     {
       key: 'stat_requirements', type: 'subtable', tab: 'StatRequirements', parentKey: 'skill_id',
-      label: label('Requisitos de atributo', 'Stat requirements'),
+      label: label('Requisitos de atributo', 'Stat requirements'), short: label('Atributos', 'Stats'),
       fields: [
         { key: 'group', type: 'number', integer: true, min: 1, required: true, label: label('Grupo', 'Group') },
         { key: 'stat', type: 'enum', options: { tab: 'Stats', column: 'code' }, required: true, label: label('Atributo', 'Stat') },
@@ -59,7 +59,7 @@ export const skill = defineContentType({
     },
     {
       key: 'skill_requirements', type: 'subtable', tab: 'SkillRequirements', parentKey: 'skill_id',
-      label: label('Requisitos de habilidade', 'Skill requirements'),
+      label: label('Requisitos de habilidade', 'Skill requirements'), short: label('Requer', 'Requires'),
       oneOf: ['required_skill_id', 'required_categories'],
       fields: [
         { key: 'group', type: 'number', integer: true, min: 1, required: true, label: label('Grupo', 'Group') },
@@ -67,13 +67,13 @@ export const skill = defineContentType({
         { key: 'required_categories', type: 'tags', options: { tab: 'Categories', column: 'name' }, label: label('Qualquer uma com as categorias', 'Any with the categories') },
       ],
     },
-    { key: 'categories', type: 'tags', options: { tab: 'Categories', column: 'name' }, label: label('Categorias', 'Categories') },
-    { key: 'cast_time', type: 'enum', options: { tab: 'CastTimes', column: 'name' }, label: label('Tempo de conjuração', 'Cast time') },
+    { key: 'categories', type: 'tags', options: { tab: 'Categories', column: 'name' }, label: label('Categorias', 'Categories'), short: label('Cat.', 'Cat.') },
+    { key: 'cast_time', type: 'enum', options: { tab: 'CastTimes', column: 'name' }, label: label('Tempo de conjuração', 'Cast time'), short: label('Tempo', 'Time') },
     { key: 'cost_value', type: 'number', min: 0, label: label('Custo', 'Cost') },
-    { key: 'cost_unit', type: 'enum', options: COST_UNITS, label: label('Unidade do custo', 'Cost unit') },
-    { key: 'cost_scale', type: 'enum', options: { tab: 'CostScales', column: 'name' }, label: label('Custo por', 'Cost per') },
-    { key: 'cost2_value', type: 'number', min: 0, label: label('Segundo custo', 'Second cost') },
-    { key: 'cost2_unit', type: 'enum', options: COST_UNITS, label: label('Unidade do segundo custo', 'Second cost unit') },
+    { key: 'cost_unit', type: 'enum', options: COST_UNITS, label: label('Unidade do custo', 'Cost unit'), short: label('Unid.', 'Unit') },
+    { key: 'cost_scale', type: 'enum', options: { tab: 'CostScales', column: 'name' }, label: label('Custo por', 'Cost per'), short: label('Por', 'Per') },
+    { key: 'cost2_value', type: 'number', min: 0, label: label('Segundo custo', 'Second cost'), short: label('2º', '2nd') },
+    { key: 'cost2_unit', type: 'enum', options: COST_UNITS, label: label('Unidade do segundo custo', 'Second cost unit'), short: label('Unid.', 'Unit') },
     description(),
     { key: 'notes', type: 'richtext', designer: true, label: label('Notas', 'Notes') },
     inspiredBy,
@@ -97,7 +97,7 @@ export const condition = defineContentType({
   fields: [
     name,
     description(),
-    { key: 'rule_url', type: 'url', label: label('Link nas regras', 'Rules link') },
+    { key: 'rule_url', type: 'url', label: label('Link nas regras', 'Rules link'), short: label('Regras', 'Rules') },
     status,
     modifiers,
   ],
@@ -149,11 +149,11 @@ export const keyword = defineContentType({
   listColumns: ['status'],
   fields: [
     { key: 'name_pt', type: 'text', required: true, unique: true, translatable: { en: 'name_en' }, label: label('Nome', 'Name') },
-    { key: 'variants_pt', type: 'tags', label: label('Variantes (separadas por vírgula)', 'Variants (comma-separated)') },
-    { key: 'variants_en', type: 'tags', label: label('Variantes em inglês', 'English variants') },
+    { key: 'variants_pt', type: 'tags', language: 'pt', label: label('Variantes (separadas por vírgula)', 'Variants (comma-separated)'), short: label('Variantes', 'Variants') },
+    { key: 'variants_en', type: 'tags', language: 'en', label: label('Variantes em inglês', 'English variants'), short: label('Variantes', 'Variants') },
     { key: 'description_pt', type: 'richtext', minLength: 4, recommended: true, translatable: { en: 'description_en' }, label: label('Descrição', 'Description') },
-    { key: 'url_pt', type: 'url', recommended: true, label: label('Link nas regras', 'Rules link') },
-    { key: 'url_en', type: 'url', label: label('Link nas regras em inglês', 'English rules link') },
+    { key: 'url_pt', type: 'url', language: 'pt', recommended: true, label: label('Link nas regras', 'Rules link'), short: label('Regras', 'Rules') },
+    { key: 'url_en', type: 'url', language: 'en', label: label('Link nas regras em inglês', 'English rules link'), short: label('Regras', 'Rules') },
     { key: 'category', type: 'text', label: label('Categoria', 'Category') },
     status,
   ],
@@ -172,28 +172,27 @@ export const equipment = defineContentType({
   listColumns: ['status'],
   fields: [
     name,
-    { key: 'category', type: 'enum', options: { tab: 'EquipmentCategories', column: 'name' }, required: true, label: label('Categoria', 'Category') },
+    { key: 'category', type: 'enum', options: { tab: 'EquipmentCategories', column: 'name' }, required: true, label: label('Categoria', 'Category'), short: label('Cat.', 'Cat.') },
     {
       key: 'stat_requirements', type: 'subtable', tab: 'EquipmentRequirements', parentKey: 'equipment_id',
-      label: label('Requisitos de atributo (nível 1)', 'Stat requirements (level 1)'),
+      label: label('Requisitos de atributo (nível 1)', 'Stat requirements (level 1)'), short: label('Requer', 'Requires'),
       fields: [
         { key: 'group', type: 'number', integer: true, min: 1, required: true, label: label('Grupo', 'Group') },
         { key: 'stat', type: 'enum', options: { tab: 'Stats', column: 'code' }, required: true, label: label('Atributo', 'Stat') },
         { key: 'value', type: 'number', integer: true, required: true, label: label('Valor', 'Value') },
       ],
     },
-    { key: 'die', type: 'enum', options: { tab: 'Dice', column: 'name' }, label: label('Dado de Dano', 'Damage die') },
-    { key: 'hands', type: 'number', integer: true, min: 1, label: label('Mãos', 'Hands') },
-    { key: 'damage_stats', type: 'tags', options: { tab: 'Stats', column: 'code' }, label: label('Atributo do Dano (um deles)', 'Damage stat (one of them)') },
-    { key: 'damage_types', type: 'tags', options: { tab: 'DamageTypes', column: 'name' }, label: label('Tipos de Dano', 'Damage types') },
-    { key: 'reach', type: 'number', integer: true, min: 1, label: label('Alcance Corpo-a-corpo', 'Melee reach') },
-    { key: 'range', type: 'number', integer: true, min: 1, label: label('Alcance à Distância', 'Range') },
-    { key: 'no_levels', type: 'boolean', label: label('Não tem níveis', 'Has no levels') },
+    { key: 'die', type: 'enum', options: { tab: 'Dice', column: 'name' }, label: label('Dado de Dano', 'Damage die'), short: label('Dano', 'Dmg') },
+    { key: 'damage_stats', type: 'tags', options: { tab: 'Stats', column: 'code' }, label: label('Atributo do Dano (um deles)', 'Damage stat (one of them)'), short: label('Atr.', 'Stat') },
+    { key: 'damage_types', type: 'tags', options: { tab: 'DamageTypes', column: 'name' }, label: label('Tipos de Dano', 'Damage types'), short: label('Tipo', 'Type') },
+    { key: 'reach', type: 'number', integer: true, min: 1, sheetColumn: 'range', label: label('Alcance Corpo-a-corpo', 'Melee reach') },
+    { key: 'range', type: 'number', integer: true, min: 1, label: label('Alcance à Distância', 'Range'), short: label('Dist.', 'Range') },
     {
       // Rows sharing a group are alternatives: on a crit, the attacker picks one.
       key: 'characteristics', type: 'subtable', tab: 'EquipmentCharacteristics', parentKey: 'equipment_id',
       label: label('Características', 'Characteristics'),
       addLabel: label('Outra característica (e)', 'Another characteristic (and)'),
+      linePerRow: true,
       fields: [
         { key: 'group', type: 'number', integer: true, min: 1, required: true, label: label('Grupo', 'Group') },
         { key: 'characteristic_id', type: 'reference', to: 'characteristic', required: true, label: label('Característica', 'Characteristic') },
@@ -217,9 +216,9 @@ export const characteristic = defineContentType({
   listColumns: ['status'],
   fields: [
     name,
-    { key: 'on_crit', type: 'boolean', label: label('Acontece em um Acerto Crítico', 'Happens on a Critical Hit') },
-    { key: 'points', type: 'number', secret: true, label: label('Pontos (no crítico, o tamanho do efeito)', 'Points (on a crit, the size of the effect)') },
-    { key: 'points_per_value', type: 'boolean', secret: true, label: label('Pontos multiplicam pelo X', 'Points multiply by X') },
+    { key: 'on_crit', type: 'boolean', label: label('Acontece em um Acerto Crítico', 'Happens on a Critical Hit'), short: label('Crít.', 'Crit') },
+    { key: 'points', type: 'number', secret: true, label: label('Pontos (no crítico, o tamanho do efeito)', 'Points (on a crit, the size of the effect)'), short: label('Pontos', 'Points') },
+    { key: 'points_per_value', type: 'boolean', secret: true, label: label('Pontos multiplicam pelo X', 'Points multiply by X'), short: label('× X', '× X') },
     description(),
     { key: 'notes', type: 'richtext', designer: true, label: label('Notas', 'Notes') },
     status,
@@ -240,11 +239,11 @@ export const item = defineContentType({
   listColumns: ['status'],
   fields: [
     name,
-    { key: 'categories', type: 'tags', options: { tab: 'Categories', column: 'name' }, label: label('Categorias', 'Categories') },
-    { key: 'price', type: 'number', integer: true, min: 1, recommended: true, label: label('Preço no nível 1 (Pratas)', 'Price at level 1 (Silver)') },
-    { key: 'cast_time', type: 'enum', options: { tab: 'CastTimes', column: 'name' }, label: label('Tempo de uso (vazio na munição)', 'Use time (empty for ammunition)') },
-    { key: 'save_stat', type: 'enum', options: { tab: 'Stats', column: 'code' }, label: label('Teste do Alvo (vazio se não tem)', "Target's Test (empty if none)") },
-    { key: 'dc_stat', type: 'enum', options: { tab: 'Stats', column: 'code' }, label: label('Atributo somado à CD (vazio: o do Dano da Arma)', "Stat added to the DC (empty: the weapon's damage stat)") },
+    { key: 'categories', type: 'tags', options: { tab: 'Categories', column: 'name' }, label: label('Categorias', 'Categories'), short: label('Cat.', 'Cat.') },
+    { key: 'price', type: 'number', integer: true, min: 1, recommended: true, label: label('Preço no nível 1 (Pratas)', 'Price at level 1 (Silver)'), short: label('Preço', 'Price') },
+    { key: 'cast_time', type: 'enum', options: { tab: 'CastTimes', column: 'name' }, label: label('Tempo de uso (vazio na munição)', 'Use time (empty for ammunition)'), short: label('Uso', 'Use') },
+    { key: 'save_stat', type: 'enum', options: { tab: 'Stats', column: 'code' }, label: label('Teste do Alvo (vazio se não tem)', "Target's Test (empty if none)"), short: label('Teste', 'Test') },
+    { key: 'dc_stat', type: 'enum', options: { tab: 'Stats', column: 'code' }, label: label('Atributo somado à CD (vazio: o do Dano da Arma)', "Stat added to the DC (empty: the weapon's damage stat)"), short: label('CD', 'DC') },
     description(),
     { key: 'notes', type: 'richtext', designer: true, label: label('Notas', 'Notes') },
     inspiredBy,

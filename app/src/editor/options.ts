@@ -13,13 +13,15 @@
  * their level, trait levels by their tier, characteristics by whether they take a crit. Lists that are themselves a ladder keep their
  * order: status (most private to most public) and the trait tiers (worst to best).
  */
-import { CONTENT_TYPES, STATUS, type ContentType, type Field, type Label, type Row, type Tables } from '@wander/content';
+import { CONTENT_TYPES, COST_UNITS, STATUS, type ContentType, type Field, type Label, type Row, type Tables } from '@wander/content';
 import { compareTiers, signedPd, type Language } from '@wander/rules';
-import { formatNumber, interpolate, MESSAGES, type MessageKey } from '@wander/ui';
+import { disciplineIcon, formatNumber, iconOf, interpolate, MESSAGES, statIcon, statusIcon, type IconName, type MessageKey } from '@wander/ui';
 
 export interface Option {
   value: string;
   label: string;
+  /** For a row picked by ID: its name alone, where the ID and the rest of the label would be too much. */
+  name?: string;
   /** The level the choice belongs to, shown as a group heading. Options of a group are together. */
   group?: Label;
 }
@@ -30,15 +32,51 @@ const byLabel = (a: Option, b: Option) => alphabetical(a.label, b.label);
 const cache = new WeakMap<Tables, Map<Language, Map<Field, Option[] | null>>>();
 const autoCache = new WeakMap<Tables, Map<string, string>>();
 
-/** A row's text in the language: the English column, else its automatic translation, else the Portuguese. */
-function inLanguage(tables: Tables, language: Language, tab: string, row: Row, column: string, enColumn = `${column}_en`) {
-  const pt = text(row[column]).trim();
-  if (language === 'pt') return pt;
+/** A dropdown with more choices than this is typed into instead of opened. */
+export const isLong = (options: Option[]) => options.length > 60;
+
+/** "Magia, Arcano" as its names. */
+export const splitTags = (value: string) => value.split(',').map((s) => s.trim()).filter(Boolean);
+
+/** The stat a modifier changes. */
+export const MODIFIER_STAT: Field = { key: 'stat', type: 'enum', options: { tab: 'Stats', column: 'code' }, required: true, label: { pt: 'Atributo', en: 'Stat' } };
+
+/** The tab an enum or tags field picks its names from. */
+const pickedTab = (field: Field) =>
+  ((field.type === 'enum' || field.type === 'tags') && field.options && !Array.isArray(field.options) ? (field.options as { tab: keyof Tables }).tab : undefined);
+
+/** Whether a field picks stats, which have their own picker. */
+export const picksStats = (field: Field) => pickedTab(field) === 'Stats';
+
+/** How to find the symbol of a value the field picks, for the fields that show symbols instead of names. */
+function symbolsOf(field: Field): ((value: string) => IconName | undefined) | undefined {
+  if (field.type === 'enum' && field.options === STATUS) return statusIcon;
+  if (field.type === 'enum' && field.options === COST_UNITS) return iconOf;
+  if (field.type === 'reference') return field.to === 'discipline' ? (id) => disciplineIcon(id)?.icon : undefined;
+  switch (pickedTab(field)) {
+    case 'Stats': return statIcon;
+    case 'Categories': case 'EquipmentCategories': case 'DamageTypes': case 'CastTimes': return iconOf;
+    default: return undefined;
+  }
+}
+export const showsSymbols = (field: Field) => !!symbolsOf(field);
+/** The symbol of one value, if its field shows symbols and it has one. */
+export const symbolOf = (field: Field, value: string) => symbolsOf(field)?.(value);
+
+/** The automatic translation of one text, or '' when it has none. */
+export function autoEnglish(tables: Tables, tab: string, id: string, column: string) {
   let auto = autoCache.get(tables);
   if (!auto) {
     autoCache.set(tables, (auto = new Map(tables.Translations.filter((r) => text(r.auto_en)).map((r) => [`${text(r.table)}|${text(r.id)}|${text(r.field)}`, text(r.auto_en)]))));
   }
-  return text(row[enColumn]).trim() || auto.get(`${tab}|${text(row.id)}|${column}`) || pt;
+  return auto.get(`${tab}|${id}|${column}`) ?? '';
+}
+
+/** A row's text in the language: the English column, else its automatic translation, else the Portuguese. */
+function inLanguage(tables: Tables, language: Language, tab: string, row: Row, column: string, enColumn = `${column}_en`) {
+  const pt = text(row[column]).trim();
+  if (language === 'pt') return pt;
+  return text(row[enColumn]).trim() || autoEnglish(tables, tab, text(row.id), column) || pt;
 }
 
 /** The trait tiers from worst to best (most PD gained first), as compareTiers orders them. */
@@ -59,14 +97,15 @@ function worth(row: Row, language: Language) {
 
 function compute(field: Field, tables: Tables, language: Language): Option[] | null {
   const fromTab = (tab: keyof Tables, column: string) => {
-    // Lookup tabs (CastTimes, Categories...) keep their English in name_en.
+    // Lookup tabs (CastTimes, Categories...) keep their English in name_en. A stat's code goes by its name.
+    const labelOf = (r: Row) => text(r[tab === 'Stats' ? `name_${language}` : language === 'en' ? `${column}_en` : column]).trim();
     const seen = new Set<string>();
     const options: Option[] = [];
     for (const r of tables[tab]) {
       const value = text(r[column]).trim();
       if (!value || seen.has(value)) continue;
       seen.add(value);
-      options.push({ value, label: language === 'en' ? text(r[`${column}_en`]).trim() || value : value });
+      options.push({ value, label: labelOf(r) || value });
     }
     if (tab === 'TraitTiers') {
       const tiers = tierOrder(tables);
@@ -92,7 +131,7 @@ function compute(field: Field, tables: Tables, language: Language): Option[] | n
       const nameField = type.fields.find((f) => f.key === type.nameKey)!;
       const enColumn = typeof nameField.translatable === 'object' ? nameField.translatable.en : `${type.nameKey}_en`;
       const nameOf = (r: Row) => inLanguage(tables, language, type.tab, r, type.nameKey, enColumn);
-      const option = (r: Row): Option => ({ value: text(r.id), label: `${text(r.id)} · ${nameOf(r)}${type.id === 'characteristic' ? worth(r, language) : ''}` });
+      const option = (r: Row): Option => ({ value: text(r.id), name: nameOf(r), label: `${text(r.id)} · ${nameOf(r)}${type.id === 'characteristic' ? worth(r, language) : ''}` });
       // Characteristics that take a crit are apart from the ones that always work.
       if (type.id === 'characteristic') {
         return [...rows]
@@ -118,9 +157,11 @@ function compute(field: Field, tables: Tables, language: Language): Option[] | n
       .map((r) => {
         const tier = tiers[tierIndex(text(r.tier))];
         const tierName = tier && language === 'en' ? tier.name_en || tier.name : text(r.tier);
+        const name = `${traitName.get(text(r.trait_id)) ?? ''} ${tierName}`.trim();
         return {
           value: text(r.id),
-          label: `${text(r.id)} · ${traitName.get(text(r.trait_id)) ?? ''} ${tierName}`.trim(),
+          name,
+          label: `${text(r.id)} · ${name}`,
           group: tier ? { pt: withPd(tier.name, tier.pd), en: withPd(tier.name_en || tier.name, tier.pd) } : { pt: text(r.tier) || '?', en: text(r.tier) || '?' },
         };
       });

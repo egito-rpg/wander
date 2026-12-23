@@ -2,12 +2,13 @@
  * The Editor: one screen for every content type, generated from the registry.
  * List (search, filters, trash) | form (fields, child rows, inline problems) | live
  * preview (the real card, and the skill tree for skills). On a phone the three become
- * tabs.
+ * tabs. The same rows also show as cards, as a graph (skills) and as a sheet, where every
+ * cell is edited in place.
  *
  * Saving sends only what changed. The sheet is read again after each save, so what
  * the Editor shows is always what the sheet holds.
  */
-import { Activity, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker } from 'react-router';
 import { englishKey, validate, type ContentType, type Field, type Problem, type Tables } from '@wander/content';
 import { loadContent, type Status } from '@wander/rules';
@@ -27,8 +28,15 @@ import { SelectionTools } from './bulk.tsx';
 import { cardFor, toggled, useOpenNotes } from './CardFrame.tsx';
 import { CardsView } from './CardsView.tsx';
 import { GraphView } from './GraphView.tsx';
+import { mergeEdits } from './edits.ts';
+import { SheetView } from './SheetView.tsx';
+import { useEdits } from './useEdits.ts';
 import { useHeightVariable, useSettled, useStableCallback } from './hooks.ts';
-import { filterRows, NO_FILTERS, type Filters } from './filters.ts';
+import { arrange } from './arrange.ts';
+import { filterRows, type Filters } from './filters.ts';
+import { GroupTitle } from './GroupTitle.tsx';
+import { remember, remembered } from './remembered.ts';
+import { useFilters } from './useFilters.ts';
 import { ListTools } from './ListTools.tsx';
 import { keywordCandidates } from './keywordCandidates.ts';
 import { PublishButton } from './publish.tsx';
@@ -39,22 +47,16 @@ import styles from './editor.module.css';
 
 const TYPES = CONTENT_TYPES as readonly ContentType[];
 const text = (value: unknown) => (value === null || value === undefined ? '' : String(value).trim());
-type View = 'list' | 'cards' | 'graph';
-const VIEWS: View[] = ['list', 'cards', 'graph'];
+type View = 'list' | 'sheet' | 'cards' | 'graph';
+const VIEWS: View[] = ['list', 'sheet', 'cards', 'graph'];
+const VIEW_NAMES = { list: 'editor.viewList', sheet: 'editor.viewSheet', cards: 'editor.viewCards', graph: 'editor.viewGraph' } as const;
 
 /** Two drafts are the same thing (not just two versions of it) when they're the same row of the same type. */
 const sameDraft = (a: { type: ContentType; draft: Draft } | null, b: { type: ContentType; draft: Draft } | null) =>
   a?.type === b?.type && text(a?.draft.values.id) === text(b?.draft.values.id);
-const VIEW_KEY = 'wander-editor-view';
-/** The view picked last time in this browser, else the list. */
-const savedView = (): View => {
-  try {
-    const saved = localStorage.getItem(VIEW_KEY);
-    return VIEWS.find((v) => v === saved) ?? 'list';
-  } catch {
-    return 'list';
-  }
-};
+/** The view and the type open last time in this browser, else the list of skills. */
+const savedView = (): View => VIEWS.find((v) => v === remembered('wander-editor-view')) ?? 'list';
+const savedType = () => TYPES.find((tp) => tp.id === remembered('wander-editor-type'))?.id ?? 'skill';
 
 /** Today in the browser's time zone, as Sheets dates are written (2026-11-22). */
 const today = () => new Date().toLocaleDateString('sv-SE');
@@ -78,7 +80,9 @@ export function EditorPage() {
 function Editor() {
   const { t } = useLanguage();
   const { tables, connected, error, reload } = useEditorData();
-  if (tables) return <Workspace tables={tables} />;
+  // One for every view. Deleted rows load too, so the Trash shows like everything else.
+  const content = useMemo(() => tables && loadContent(tables, { includeDeleted: true }), [tables]);
+  if (tables && content) return <ContentProvider content={content}><Workspace tables={tables} /></ContentProvider>;
   return (
     <main className={styles.workspace}>
       <section className={styles.door}>
@@ -106,9 +110,11 @@ type SaveState = { kind: 'idle' | 'saving' | 'saved' } | { kind: 'error'; messag
 function Workspace({ tables }: { tables: Tables }) {
   const { language, t } = useLanguage();
   const { adapter, refresh, apply } = useEditorData();
-  const [typeId, setTypeId] = useState('skill');
+  const [typeId, setTypeId] = useState(savedType);
   const [saved, setSaved] = useState<Draft | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  /** The sheet view's unsaved cells. The form's draft and these are never unsaved at the same time: moving between the two asks first. */
+  const { edits, actions } = useEdits();
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'idle' });
   /** Stars on the open row's symbol, from a save until they've played. */
   const [sparkling, setSparkling] = useState(false);
@@ -117,7 +123,8 @@ function Workspace({ tables }: { tables: Tables }) {
   useHeightVariable(toolbar, page, '--toolbar-height');
   const [pane, setPane] = useState<Pane>('list');
   const [screen, setScreen] = useState<'type' | 'translations' | 'lists'>('type');
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const type = typeById(typeId);
+  const [filters, setFilters] = useFilters(type, tables);
   const [view, setView] = useState<View>(savedView);
   // The selection and the open designer notes are shared by every view, so switching
   // between the list, the cards and the graph keeps them.
@@ -126,19 +133,19 @@ function Workspace({ tables }: { tables: Tables }) {
   // A selection doesn't carry over between the live rows and the Trash.
   useEffect(() => setChecked(new Set()), [filters.trash]);
   const chooseView = (next: View) => {
-    setView(next);
-    try {
-      localStorage.setItem(VIEW_KEY, next);
-    } catch {
-      // Not remembered, but the switch still happens.
+    if ((next === 'sheet') !== (shown === 'sheet')) {
+      if (!leave()) return;
+      actions.reset();
+      if (dirty) close();
     }
+    setView(next);
+    remember('wander-editor-view', next);
   };
-  const type = typeById(typeId);
   // Only skills point at each other, so the graph is a skills view. Other types show
   // their cards instead, and come back to the graph when you return to skills.
   const shown: View = view === 'graph' && type.id !== 'skill' ? 'cards' : view;
   /** Edits that would be lost: what the leave warning asks about. */
-  const changed = !!saved && !!draft && isDirty(saved, draft);
+  const changed = edits.size > 0 || (!!saved && !!draft && isDirty(saved, draft));
   // A new row can be saved even before anything is typed (a keyword made from a candidate arrives filled in).
   const dirty = changed || (!!saved && saved.values.id === PENDING_ID);
 
@@ -160,7 +167,12 @@ function Workspace({ tables }: { tables: Tables }) {
     else blocker.reset();
   }, [blocker, t]);
 
+  const close = () => {
+    setSaved(null);
+    setDraft(null);
+  };
   const open = (next: Draft) => {
+    actions.reset();
     setSaved(next);
     setDraft(structuredClone(next));
     setSaveState({ kind: 'idle' });
@@ -184,17 +196,18 @@ function Workspace({ tables }: { tables: Tables }) {
     if (!leave()) return;
     scrollToContent();
     setScreen('type');
-    setFilters(NO_FILTERS);
     setChecked(new Set());
     setTypeId(id);
-    setSaved(null);
-    setDraft(null);
+    remember('wander-editor-type', id);
+    actions.reset();
+    close();
     setPane('list');
   };
 
   const openScreen = (next: 'translations' | 'lists') => {
     if (!leave()) return;
     scrollToContent();
+    actions.reset();
     setScreen(next);
   };
 
@@ -208,14 +221,13 @@ function Workspace({ tables }: { tables: Tables }) {
 
   const endSparkle = useCallback(() => setSparkling(false), []);
 
-  /** After a bulk action: the open row follows the sheet, or closes if it was deleted for good. */
+  /** After rows were written from outside the form: the open row follows the sheet, or closes if it was deleted for good. */
   const afterBulk = (ids: string[], fresh: Tables | null, removed: boolean) => {
+    if (removed) actions.drop(ids);
     const open = text(draft?.values.id);
     if (!ids.includes(open)) return;
-    if (removed) {
-      setSaved(null);
-      setDraft(null);
-    } else if (fresh && !dirty) {
+    if (removed) close();
+    else if (fresh && !dirty) {
       const next = draftFrom(type, fresh, open);
       setSaved(next);
       setDraft(structuredClone(next));
@@ -223,10 +235,27 @@ function Workspace({ tables }: { tables: Tables }) {
   };
 
   const save = useCallback(async () => {
-    if (!draft || !saved || saveState.kind === 'saving') return;
+    if (saveState.kind === 'saving') return;
+    const stamp: RowValues = type.fields.some((f) => f.key === 'edited_at') ? { edited_at: today() } : {};
+    if (edits.size) {
+      setSaveState({ kind: 'saving' });
+      try {
+        const sent = new Map([...edits].map(([id, { values, children }]) => [id, { values: { ...values, ...stamp }, children }]));
+        await adapter.updateRows(type.id, [...sent].map(([id, edit]) => ({ id, ...edit })));
+        const local = mergeEdits(tables, type, sent);
+        apply(local);
+        actions.saved(type, local);
+        stableAfterBulk([...sent.keys()], local, false);
+        setSaveState({ kind: 'saved' });
+        void refresh();
+      } catch (e) {
+        setSaveState({ kind: 'error', message: (e as Error).message });
+      }
+      return;
+    }
+    if (!draft || !saved) return;
     setSaveState({ kind: 'saving' });
     try {
-      const stamp: RowValues = type.fields.some((f) => f.key === 'edited_at') ? { edited_at: today() } : {};
       let id = text(draft.values.id);
       if (id === PENDING_ID || (type.ids.kind === 'manual' && saved.values.id === PENDING_ID)) {
         const { id: given, ...values } = draft.values;
@@ -247,7 +276,7 @@ function Workspace({ tables }: { tables: Tables }) {
     } catch (e) {
       setSaveState({ kind: 'error', message: (e as Error).message });
     }
-  }, [adapter, apply, draft, refresh, saveState.kind, saved, tables, type]);
+  }, [actions, adapter, apply, draft, edits, refresh, saveState.kind, saved, stableAfterBulk, tables, type]);
 
   // Ctrl+S (Cmd+S) saves, and leaving the page with unsaved changes asks first.
   useEffect(() => {
@@ -273,13 +302,14 @@ function Workspace({ tables }: { tables: Tables }) {
     () => ({ type, tables, problems: allProblems, filters, onFilters: setFilters, checked, onChecked: setChecked, notes, onOpen: stableOpenFromCards, onCreate: stableCreateFromCards, onBulkDone: stableAfterBulk }),
     [type, tables, allProblems, filters, checked, notes, stableOpenFromCards, stableCreateFromCards, stableAfterBulk],
   );
+  const { notes: _, ...sheetProps } = { ...cardProps, edits, actions };
   // The Cards view is drawn once, hidden, as soon as the Editor has its data (React draws
   // hidden <Activity> content when it has nothing more urgent to do), and kept while
   // hidden, so switching to it shows what's already drawn: 9 to 20 ms instead of 99 to
   // 131 ms on desktop (2026-11-26). The graph gained nothing from this (React Flow
   // restarts itself when shown again), so it's drawn when opened.
   const cardsMode = screen === 'type' && shown === 'cards' ? 'visible' : 'hidden';
-  const status = saveState.kind === 'saving' ? t('editor.saving') : saveState.kind === 'error' ? t('editor.error', { message: saveState.message }) : dirty ? t('editor.unsaved') : saveState.kind === 'saved' ? t('editor.saved') : '';
+  const status = saveState.kind === 'saving' ? t('editor.saving') : saveState.kind === 'error' ? t('editor.error', { message: saveState.message }) : edits.size ? t('sheet.unsaved', { count: edits.size }) : dirty ? t('editor.unsaved') : saveState.kind === 'saved' ? t('editor.saved') : '';
 
   return (
     <main ref={page} className={styles.workspace}>
@@ -300,7 +330,7 @@ function Workspace({ tables }: { tables: Tables }) {
         {screen === 'type' && (
           <div className={styles.viewToggle} role="group" aria-label={t('editor.view')}>
             {VIEWS.filter((v) => v !== 'graph' || type.id === 'skill').map((v) => {
-              const name = t(v === 'list' ? 'editor.viewList' : v === 'cards' ? 'editor.viewCards' : 'editor.viewGraph');
+              const name = t(VIEW_NAMES[v]);
               return (
                 <button key={v} type="button" aria-pressed={shown === v} data-tip={name} onClick={() => chooseView(v)}>
                   <TabIcon id={v} /><span className={styles.tabName}>{name}</span>
@@ -311,15 +341,15 @@ function Workspace({ tables }: { tables: Tables }) {
         )}
         <PublishButton tables={tables} />
         {/* In the Cards and graph views, Save shows only when a draft is waiting to be saved. */}
-        {screen === 'type' && (shown === 'list' || dirty) && <div className={styles.saveBar}>
+        {screen === 'type' && (shown === 'list' || shown === 'sheet' || dirty) && <div className={styles.saveBar} data-steady={shown === 'sheet' || undefined}>
           <span className={styles.status} data-kind={saveState.kind === 'error' ? 'error' : dirty ? 'dirty' : 'clean'} role="status">{status}</span>
-          {dirty && <button type="button" className={styles.secondary} onClick={() => saved && setDraft(structuredClone(saved))}><Icon name="undo" />{t('editor.discard')}</button>}
+          {dirty && <button type="button" className={styles.secondary} onClick={() => (edits.size ? actions.discard() : saved && setDraft(structuredClone(saved)))}><Icon name="undo" />{t('editor.discard')}</button>}
           <button type="button" className={styles.primary} onClick={save} disabled={!dirty || saveState.kind === 'saving'}><Icon name="floppy" />{t('editor.save')}</button>
         </div>}
       </div>
 
       <Activity mode={cardsMode}><CardsView {...cardProps} /></Activity>
-      {screen === 'translations' ? <TranslationScreen tables={tables} /> : screen === 'lists' ? <ListsScreen tables={tables} /> : shown === 'graph' ? <GraphView {...cardProps} /> : shown !== 'list' ? null : <>
+      {screen === 'translations' ? <TranslationScreen tables={tables} /> : screen === 'lists' ? <ListsScreen tables={tables} /> : shown === 'graph' ? <GraphView {...cardProps} /> : shown === 'sheet' ? <SheetView key={type.id} {...sheetProps} /> : shown !== 'list' ? null : <>
 
       <nav className={styles.paneTabs} aria-label="panes">
         {(['list', 'edit', 'preview'] as Pane[]).map((p) => (
@@ -372,39 +402,46 @@ const List = memo(function List({ type, tables, problems, filters, onFilters, ch
     return byId;
   }, [problems]);
 
-  const rows = filterRows(type, tables, filters);
+  // The list has the Portuguese names, whatever the language of the page.
+  const groups = arrange(type, tables, filterRows(type, tables, filters), filters, 'pt');
+  const rowIds = groups.flatMap((g) => g.rows.map((r) => text(r.id)));
 
   return (
     <div className={styles.list}>
       <div className={styles.listTools}>
-        <ListTools type={type} tables={tables} filters={filters} onFilters={onFilters} count={rows.length} onCreate={() => onCreate()} />
+        <ListTools type={type} tables={tables} filters={filters} onFilters={onFilters} count={rowIds.length} onCreate={() => onCreate()} />
         {type.id === 'keyword' && !trash && <Candidates tables={tables} onCreate={(name, variants) => onCreate({ name_pt: name, variants_pt: variants.join(', ') })} />}
-        <SelectionTools type={type} tables={tables} rowIds={rows.map((r) => text(r.id))} checked={checked} onChecked={onChecked} trash={trash} onBulkDone={onBulkDone} />
+        <SelectionTools type={type} tables={tables} rowIds={rowIds} checked={checked} onChecked={onChecked} trash={trash} onBulkDone={onBulkDone} />
       </div>
-      <ul className={styles.rows}>
-        {rows.map((r) => {
-          const id = text(r.id);
-          const n = counts.get(id) ?? 0;
-          const open = id === selected;
-          return (
-            <li key={id} className={styles.rowWrap}>
-              <label className={styles.rowCheck}>
-                <input type="checkbox" checked={checked.has(id)} onChange={() => onChecked(toggled(checked, id))} aria-label={t('editor.select', { name: text(r[type.nameKey]) || id })} />
-              </label>
-              <button type="button" className={styles.row} aria-current={open || undefined} onClick={() => onSelect(id)} onAnimationEnd={open && sparkling ? onSparkled : undefined}>
-                <RowSlot type={type} row={r} sparkle={open && sparkling} />
-                <span className={styles.rowName}>{text(r[type.nameKey]) || '—'}</span>
-                <span className={styles.rowMeta}>
-                  {id}
-                  {type.listColumns.filter((c) => c !== 'status').map((c) => ` · ${text(r[c])}`)}
-                  {has('status') && r.status !== 'official' && <span className={styles.badge}> <StatusIcon status={(text(r.status) || 'draft') as Status} /><span className={styles.badgeName}>{t(`status.${text(r.status) || 'draft'}` as 'status.draft')}</span></span>}
-                </span>
-                {n > 0 && <span className={styles.problemBadge} title={t('editor.problemCount', { count: n })}>{n}</span>}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      {groups.map((g) => (
+        <Fragment key={g.value}>
+          {filters.group && <h2 className={styles.listGroup}><GroupTitle type={type} group={filters.group} value={g.value} tables={tables} /></h2>}
+          <ul className={styles.rows}>
+            {g.rows.map((r) => {
+              const id = text(r.id);
+              const n = counts.get(id) ?? 0;
+              const open = id === selected;
+              return (
+                <li key={id} className={styles.rowWrap}>
+                  <label className={styles.rowCheck}>
+                    <input type="checkbox" checked={checked.has(id)} onChange={() => onChecked(toggled(checked, id))} aria-label={t('editor.select', { name: text(r[type.nameKey]) || id })} />
+                  </label>
+                  <button type="button" className={styles.row} aria-current={open || undefined} onClick={() => onSelect(id)} onAnimationEnd={open && sparkling ? onSparkled : undefined}>
+                    <RowSlot type={type} row={r} sparkle={open && sparkling} />
+                    <span className={styles.rowName}>{text(r[type.nameKey]) || '—'}</span>
+                    <span className={styles.rowMeta}>
+                      {id}
+                      {type.listColumns.filter((c) => c !== 'status').map((c) => ` · ${text(r[c])}`)}
+                      {has('status') && r.status !== 'official' && <span className={styles.badge}> <StatusIcon status={(text(r.status) || 'draft') as Status} /><span className={styles.badgeName}>{t(`status.${text(r.status) || 'draft'}` as 'status.draft')}</span></span>}
+                    </span>
+                    {n > 0 && <span className={styles.problemBadge} title={t('editor.problemCount', { count: n })}>{n}</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </Fragment>
+      ))}
     </div>
   );
 });

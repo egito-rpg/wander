@@ -7,13 +7,14 @@
  * the editing screen. The card itself doesn't react to taps, so reading, scrolling and
  * opening a keyword's popover never open the form or change the selection by accident.
  */
-import { memo, useMemo } from 'react';
+import { Fragment, memo, useMemo } from 'react';
 import type { ContentType, Problem, Tables } from '@wander/content';
-import { loadContent } from '@wander/rules';
-import { ContentProvider, useLanguage } from '@wander/ui';
+import { useContent, useLanguage } from '@wander/ui';
 import { SelectAll, SelectedActions } from './bulk.tsx';
 import { CardFrame, hasNotes, toggled, type useOpenNotes } from './CardFrame.tsx';
+import { arrange } from './arrange.ts';
 import { filterRows, type Filters } from './filters.ts';
+import { GroupTitle } from './GroupTitle.tsx';
 import { ListTools } from './ListTools.tsx';
 import styles from './editor.module.css';
 
@@ -51,11 +52,11 @@ export function AllNotesToggle({ type, notes, rowIds }: Pick<CardViewProps, 'typ
  * their right on a wide screen (under them on a narrow one), so selecting never pushes
  * the cards down on a PC.
  */
-export function CardTools({ type, tables, filters, onFilters, checked, onChecked, notes, onCreate, onBulkDone, rowIds }: CardViewProps & { rowIds: string[] }) {
+export function CardTools({ type, tables, filters, onFilters, checked, onChecked, notes, onCreate, onBulkDone, rowIds, arranged }: CardViewProps & { rowIds: string[]; arranged?: boolean }) {
   return (
     <div className={styles.cardTools}>
       <div className={styles.cardToolsMain}>
-        <ListTools type={type} tables={tables} filters={filters} onFilters={onFilters} count={rowIds.length} onCreate={onCreate} />
+        <ListTools type={type} tables={tables} filters={filters} onFilters={onFilters} count={rowIds.length} onCreate={onCreate} arranged={arranged} />
         <div className={styles.cardToolsRow}>
           <SelectAll rowIds={rowIds} onChecked={onChecked} />
           <AllNotesToggle type={type} notes={notes} rowIds={rowIds} />
@@ -77,38 +78,41 @@ export function useProblemCounts(problems: Problem[]) {
 
 export const CardsView = memo(function CardsView(props: CardViewProps) {
   const { type, tables, problems, filters, checked, onChecked, notes, onOpen } = props;
-  // Deleted rows load too, so the Trash shows as cards like everything else.
-  const content = useMemo(() => loadContent(tables, { includeDeleted: true }), [tables]);
-  const rows = filterRows(type, tables, filters);
-  const rowIds = rows.map((r) => text(r.id));
+  const content = useContent();
+  const { language } = useLanguage();
+  const groups = arrange(type, tables, filterRows(type, tables, filters), filters, language);
+  const rowIds = groups.flatMap((g) => g.rows.map((r) => text(r.id)));
   const counts = useProblemCounts(problems);
 
   return (
     <section className={styles.cardsView}>
       <CardTools {...props} rowIds={rowIds} />
-      <ContentProvider content={content}>
-        <ul className={styles.cardGrid}>
-          {rows.map((row) => {
-            const id = text(row.id);
-            return (
-              <li key={id} className={styles.cardCell}>
-                <CardFrame
-                  type={type}
-                  content={content}
-                  id={id}
-                  name={text(row[type.nameKey])}
-                  problems={counts.get(id) ?? 0}
-                  checked={checked.has(id)}
-                  onCheck={(x) => onChecked(toggled(checked, x))}
-                  notesOpen={notes.open.has(id)}
-                  onToggleNotes={notes.toggle}
-                  onOpen={onOpen}
-                />
-              </li>
-            );
-          })}
-        </ul>
-      </ContentProvider>
+      {groups.map((g) => (
+        <Fragment key={g.value}>
+          {filters.group && <h2 className={styles.cardGroup}><GroupTitle type={type} group={filters.group} value={g.value} tables={tables} /></h2>}
+          <ul className={styles.cardGrid}>
+            {g.rows.map((row) => {
+              const id = text(row.id);
+              return (
+                <li key={id} className={styles.cardCell}>
+                  <CardFrame
+                    type={type}
+                    content={content}
+                    id={id}
+                    name={text(row[type.nameKey])}
+                    problems={counts.get(id) ?? 0}
+                    checked={checked.has(id)}
+                    onCheck={(x) => onChecked(toggled(checked, x))}
+                    notesOpen={notes.open.has(id)}
+                    onToggleNotes={notes.toggle}
+                    onOpen={onOpen}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </Fragment>
+      ))}
     </section>
   );
 });

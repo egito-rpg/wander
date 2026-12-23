@@ -35,7 +35,7 @@ export const TABS = {
   Modifiers: ['origin_id', 'stat', 'value', 'temporary'],
   Keywords: ['id', 'name_pt', 'variants_pt', 'name_en', 'variants_en', 'description_pt', 'description_en', 'url_pt', 'url_en', 'category', 'status'],
   Equipment: [
-    'id', 'name', 'name_en', 'category', 'hands', 'die', 'damage_stats', 'damage_types', 'reach', 'range', 'no_levels',
+    'id', 'name', 'name_en', 'category', 'die', 'damage_stats', 'damage_types', 'reach', 'range',
     'description', 'description_en', 'notes', 'source', 'status',
   ],
   EquipmentRequirements: ['equipment_id', 'group', 'stat', 'value'],

@@ -50,8 +50,15 @@ export interface ChildRow {
 /** A child row's columns, without its children. */
 const columnsOf = ({ children: _, ...columns }: ChildRow) => columns as RowValues;
 
-/** Child rows of each subtable (or the modifiers), replacing whatever the parent had. */
+/** Child rows of each subtable (or the modifiers), replacing whatever the parent had. A key left out keeps its rows. */
 export type Children = Record<string, ChildRow[]>;
+
+/** The changes to one saved row: the columns to write, and the child tables to replace. */
+export interface RowChange {
+  id: string;
+  values: RowValues;
+  children?: Children;
+}
 
 const typeById = (id: string) => (CONTENT_TYPES as readonly ContentType[]).find((t) => t.id === id)!;
 const columnLetter = (index: number) => {
@@ -139,20 +146,28 @@ export class SheetsAdapter {
   /* --- writing ------------------------------------------------------------------- */
 
   /** Changes some columns of one row, found by its ID. */
-  async update(typeId: string, id: string, values: RowValues, children?: Children) {
+  update(typeId: string, id: string, values: RowValues, children: Children = {}) {
+    return this.updateRows(typeId, [{ id, values, children }]);
+  }
+
+  /** Changes several rows, each with its own columns and child rows, in one write. */
+  async updateRows(typeId: string, changes: RowChange[]) {
     const type = typeById(typeId);
     const grids = await this.grids([...new Set<TabName>([...tabsOf(type), 'Translations'])]);
     const grid = grids.get(type.tab)!;
-    const [row] = SheetsAdapter.find(grid, 'id', id);
-    if (row === undefined) throw new Error(`${type.tab} has no row ${id}`);
+    const full = changes.map((change) => ({ children: {}, ...change }));
     const requests = [
-      ...SheetsAdapter.cells(grid, row + 1, values),
+      ...full.flatMap(({ id, values }) => {
+        const [row] = SheetsAdapter.find(grid, 'id', id);
+        if (row === undefined) throw new Error(`${type.tab} has no row ${id}`);
+        return SheetsAdapter.cells(grid, row + 1, values);
+      }),
       // Snapshots first: they address Translations rows by position, before any are removed or added.
-      ...snapshotUpdates(type, id, values, children ?? {}, grids),
-      ...(children ? replaceChildren(type, id, children, grids) : []),
-      ...translationRows(type, id, values, children ?? {}, grids),
+      ...full.flatMap(({ id, values, children }) => snapshotUpdates(type, id, values, children, grids)),
+      ...replaceChildren(type, full, grids),
+      ...full.flatMap(({ id, values, children }) => translationRows(type, id, values, children, grids)),
     ];
-    await this.transport.batchUpdate(requests);
+    if (requests.length) await this.transport.batchUpdate(requests);
   }
 
   /**
@@ -185,7 +200,7 @@ export class SheetsAdapter {
 
     const finalChildren = withId(children, id);
     requests.push(...SheetsAdapter.append(grid, [{ ...values, id }]));
-    requests.push(...replaceChildren(type, id, finalChildren, grids));
+    requests.push(...replaceChildren(type, [{ id, children: finalChildren }], grids));
     requests.push(...translationRows(type, id, { ...values, id }, finalChildren, grids));
     await this.transport.batchUpdate(requests);
     return id;
@@ -389,9 +404,10 @@ function tabsOf(type: ContentType): TabName[] {
  * and the new ones are appended. Keys are subtable keys ("levels", "stat_requirements")
  * or "modifiers" for the parent's own modifiers. A child row with its own ID (a trait
  * level) keeps the ID it's given, and brings its own children in `children` (a level's
- * requirements and modifiers), so the whole tree is written in one batch.
+ * requirements and modifiers), so the whole tree is written in one batch. Several parents
+ * go in one call: removing rows shifts the ones below, so a tab's removals are sorted together.
  */
-function replaceChildren(type: ContentType, id: string, children: Children, grids: Map<TabName, Grid>): Request[] {
+function replaceChildren(type: ContentType, parents: { id: string; children: Children }[], grids: Map<TabName, Grid>): Request[] {
   const { remove, append, find } = SheetsAdapter.build;
   const removals = new Map<TabName, number[]>();
   const additions = new Map<TabName, RowValues[]>();
@@ -434,7 +450,7 @@ function replaceChildren(type: ContentType, id: string, children: Children, grid
     }
   }
 
-  replace(type.fields, id, children);
+  for (const { id, children } of parents) replace(type.fields, id, children);
   // A child that's gone for good takes its Translations rows with it.
   const translations = grids.get('Translations');
   if (translations) for (const childId of gone) if (!kept.has(childId)) removeRows('Translations', find(translations, 'id', childId));

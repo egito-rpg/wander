@@ -111,6 +111,34 @@ describe('editing', () => {
     expect(sheets.sent).toHaveLength(1);
   });
 
+  test('several rows change at once, each with its own columns and child rows, in one write', async () => {
+    const sheets = new FakeSheets(data());
+    await new SheetsAdapter(sheets).updateRows('skill', [
+      { id: 'HAB-0001', values: { name: 'Uma' }, children: { stat_requirements: [{ group: 1, stat: 'TEC', value: 1 }] } },
+      { id: 'HAB-0002', values: { level: 4, description: 'Nova.' }, children: { stat_requirements: [{ group: 1, stat: 'SEN', value: 2 }] } },
+    ]);
+    expect(sheets.rows('Skills').map((r) => [r.id, r.name, r.level])).toEqual([['HAB-0001', 'Uma', 1], ['HAB-0002', 'Segunda', 4]]);
+    expect(sheets.rows('StatRequirements')).toEqual([
+      { skill_id: 'HAB-0001', group: 1, stat: 'TEC', value: 1 },
+      { skill_id: 'HAB-0002', group: 1, stat: 'SEN', value: 2 },
+    ]);
+    expect(sheets.outside('StatRequirements')).toEqual([]);
+    expect(sheets.rows('Translations').at(-1)).toMatchObject({ table: 'Skills', id: 'HAB-0002', field: 'description' });
+    expect(sheets.sent).toHaveLength(1);
+  });
+
+  test('levels of two traits are replaced together, and the traits left out keep theirs', async () => {
+    const sheets = new FakeSheets(data());
+    await new SheetsAdapter(sheets).updateRows('trait', [
+      { id: 'FAC-01', values: {}, children: { levels: [{ id: 'FAC-01.1', tier: 'Bom', description: 'Se acha.', children: { modifiers: [] } }] } },
+      { id: 'FAC-14', values: {}, children: { levels: [{ id: 'FAC-14.2', tier: 'Bom', description: 'Assusta.', children: { modifiers: [{ stat: 'INF', value: -3, temporary: false }], requirements: [] } }] } },
+    ]);
+    expect(sheets.rows('TraitLevels').map((r) => [r.id, r.description])).toEqual([['FAC-01.1', 'Se acha.'], ['FAC-14.2', 'Assusta.']]);
+    expect(sheets.rows('Modifiers').map((r) => [r.origin_id, r.value])).toEqual([['FAC-14.2', -3]]);
+    expect(sheets.rows('TraitLevelRequirements')).toEqual([]);
+    for (const tab of ['TraitLevels', 'TraitLevelRequirements', 'Modifiers', 'Translations'] as const) expect(sheets.outside(tab)).toEqual([]);
+  });
+
   test('an unknown ID is refused rather than written somewhere else', async () => {
     await expect(new SheetsAdapter(new FakeSheets(data())).update('skill', 'RAS-99', { name: 'x' })).rejects.toThrow(/no row RAS-99/);
   });

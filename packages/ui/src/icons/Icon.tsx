@@ -30,5 +30,8 @@ export function Icon({ name, size = 'small', tip, before = false, die = false }:
 /** Words that "Só símbolos" hides next to their symbol. Screen readers still get them. */
 export const Word = ({ children }: { children: ReactNode }) => <span className={styles.word}>{children}</span>;
 
+/** Words only screen readers get, for a symbol that stands alone. */
+export const Spoken = ({ children }: { children: ReactNode }) => <span className={styles.spoken}>{children}</span>;
+
 /** Keeps a symbol and its words on one line. */
 export const Together = ({ children }: { children: ReactNode }) => <span className={styles.together}>{children}</span>;
