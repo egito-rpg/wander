@@ -28,7 +28,7 @@ export const STATS: Stat[] = [
   { code: 'TEC', emoji: '🔧', abbr_pt: 'TÉC', abbr_en: 'TEC', name_pt: 'Técnica', name_en: 'Technique', type: 'secondary' },
   { code: 'CON', emoji: '📖', abbr_pt: 'CON', abbr_en: 'KNO', name_pt: 'Conhecimento', name_en: 'Knowledge', type: 'secondary' },
   { code: 'INS', emoji: '🧘', abbr_pt: 'INS', abbr_en: 'INS', name_pt: 'Instinto', name_en: 'Instinct', type: 'secondary' },
-  { code: 'ENE', emoji: '💚', abbr_pt: 'ENE', abbr_en: 'ENE', name_pt: 'Energia', name_en: 'Energy', type: 'resource' },
+  { code: 'VIG', emoji: '💚', abbr_pt: 'VIG', abbr_en: 'STA', name_pt: 'Vigor', name_en: 'Stamina', type: 'resource' },
   { code: 'VID', emoji: '❤️', abbr_pt: 'VID', abbr_en: 'LIF', name_pt: 'Vida', name_en: 'Life', type: 'resource' },
   { code: 'ESPE', emoji: '💙', abbr_pt: 'ESPE', abbr_en: 'HOP', name_pt: 'Esperança', name_en: 'Hope', type: 'resource' },
   // The sheet writes Deslocamento without an emoji.

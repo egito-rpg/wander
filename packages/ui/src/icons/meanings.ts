@@ -30,7 +30,7 @@ const BY_NAME: Record<string, IconName> = {
 export const iconOf = (name: string): IconName | undefined => BY_NAME[name];
 
 const BY_STAT: Record<string, IconName> = {
-  FIS: 'punch', SEN: 'eye', INF: 'speech', ESP: 'spirit', TEC: 'wrench', CON: 'manual', INS: 'paw', ENE: 'greenHeart', VID: 'redHeart', ESPE: 'blueHeart', DES: 'boot', QUA: 'spark',
+  FIS: 'punch', SEN: 'eye', INF: 'speech', ESP: 'spirit', TEC: 'wrench', CON: 'manual', INS: 'paw', VIG: 'greenHeart', VID: 'redHeart', ESPE: 'blueHeart', DES: 'boot', QUA: 'spark',
 };
 export const statIcon = (code: string): IconName | undefined => BY_STAT[code];
 
