@@ -582,7 +582,10 @@ input.total.plain {
   line-height: 1.2;
 }
 
-.next {
+.costs {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
   color: var(--color-muted);
   line-height: 1.2;
 }
@@ -1173,7 +1176,7 @@ input.total.plain {
   text-underline-offset: 4px;
 }
 
-.explained:hover {
+.explained:is(:hover, :focus-visible) {
   color: var(--color-heading);
   text-decoration-color: var(--color-accent);
 }
@@ -1198,6 +1201,15 @@ input.total.plain {
 
 .skill {
   grid-template-columns: auto minmax(0, 210px) 140px 150px minmax(0, 1fr);
+}
+
+/* What it requires goes under the two */
+.trait > .requires {
+  grid-column: 2 / -1;
+}
+
+.requires {
+  color: var(--color-muted);
 }
 
 /* One thing per card, with all of its text */
@@ -1360,17 +1372,34 @@ input.total.plain {
   color: var(--kind);
 }
 
-/* The sheet saves by itself, so what's always at hand is the way back */
-.saved {
+/* The bottom of the screen: news in the middle, saving on the right */
+.dock {
   position: fixed;
   z-index: 20;
   right: 18px;
   bottom: 18px;
+  left: 18px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.dock > [role='status'] {
+  grid-column: 2;
+}
+
+/* The sheet saves by itself, so what's always at hand is the way back */
+.saved {
+  grid-column: 3;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 4px 14px;
   color: var(--color-muted);
+  pointer-events: auto;
 }
 
 .saved button {
@@ -1390,6 +1419,47 @@ input.total.plain {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* What just happened to a number that's out of sight */
+.news {
+  --icon-margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 18px;
+  color: var(--color-heading);
+  font: 27px/1 var(--font-title);
+}
+
+/* The pixel font has one weight */
+.news b {
+  font-weight: 400;
+}
+
+.by {
+  color: var(--color-good);
+}
+
+.by[data-less] {
+  color: var(--color-bad);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .news {
+    animation: rise 0.2s steps(4);
+  }
+
+  .by {
+    animation: rise 0.3s steps(5);
+  }
+}
+
+@keyframes rise {
+  from {
+    translate: 0 24px;
+    opacity: 0;
+  }
 }
 
 .missing ul {
@@ -1924,26 +1994,39 @@ select.input option {
     padding: 0 14px 80px;
   }
 
-  .saved {
+  /* One over the other */
+  .dock {
     right: 8px;
     bottom: 44px;
+    left: 8px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dock > [role='status'] {
+    grid-column: 1;
+    justify-self: center;
+  }
+
+  .saved {
+    grid-column: 1;
   }
 
   .veil {
     padding: 6px;
   }
 
-  .window {
+  .window:not(.saved, .news) {
     padding: 14px;
   }
 
-  /* What the next point costs goes under the name */
+  /* What it costs goes under the name */
   .attributeName {
     justify-self: start;
   }
 
-  .next {
+  .costs {
     justify-self: start;
+    justify-items: start;
   }
 
   .lines {
@@ -1985,12 +2068,12 @@ select.input option {
     align-self: center;
   }
 
-  .attribute:has(.next) .attributeName {
+  .attribute:has(.costs) .attributeName {
     grid-row: 1;
     align-self: end;
   }
 
-  .next {
+  .costs {
     grid-area: 2 / 2;
   }
 

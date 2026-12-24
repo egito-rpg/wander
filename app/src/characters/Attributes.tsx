@@ -1,6 +1,6 @@
 /** The seven attributes in a row, with the way to buy, pick or roll them inside it. */
 import { useState, type CSSProperties } from 'react';
-import { ATTRIBUTES, fromDice, READY_VALUES, type Attribute, type AttributeMethod } from '@wander/rules';
+import { ATTRIBUTES, fromDice, READY_VALUES, xpFor, type Attribute, type AttributeMethod } from '@wander/rules';
 import { useLanguage } from '@wander/ui';
 import { Budget, Count, Total, TotalField } from './numbers.tsx';
 import { Button, StatIcon } from './parts.tsx';
@@ -73,7 +73,7 @@ export function Attributes() {
                 <>
                   <button type="button" className={`${styles.step} ${styles.less}`} data-no-tip aria-label={t('character.lower', { name })} disabled={base === 0} onClick={() => buy(a, base - 1)}>−</button>
                   <button type="button" className={`${styles.step} ${styles.more}`} data-no-tip aria-label={t('character.raise', { name })} disabled={xpLeft < base + 1} onClick={() => buy(a, base + 1)}>+</button>
-                  <span className={styles.next}>{t('character.raiseCost', { xp: base + 1 })}</span>
+                  <span className={styles.costs}><span>{t('character.spentXp', { xp: xpFor(base) })}</span><span>{t('character.nextXp', { xp: base + 1 })}</span></span>
                 </>
               )}
               {swapping && <button type="button" className={styles.swap} aria-label={t('character.swap', { name, value: base })} aria-pressed={held === a} disabled={unrolled} onClick={() => swap(a)} />}

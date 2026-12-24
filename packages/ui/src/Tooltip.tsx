@@ -6,6 +6,7 @@
  * useTipTarget says what it's for, TipBox puts it there.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from './icons/Icon.tsx';
 import type { IconName } from './icons/sheet.ts';
 import styles from './Tooltip.module.css';
@@ -44,7 +45,8 @@ export function TipBox({ target, long, children }: { target: HTMLElement; long?:
     el.style.left = `${Math.max(GAP, Math.min(at.left + at.width / 2 - el.offsetWidth / 2, right))}px`;
     el.style.top = `${above < 4 ? at.bottom + GAP : above}px`;
   }, [target]);
-  return <div ref={box} role="tooltip" className={styles.tip} data-long={long || undefined}>{children}</div>;
+  // At the end of the page, so it's over a pop-up too.
+  return createPortal(<div ref={box} role="tooltip" className={styles.tip} data-long={long || undefined}>{children}</div>, document.body);
 }
 
 const withTip = (on: Element) => on.closest<HTMLElement>('[data-tip]');

@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { costsOf, deriveSheet, fitsIn, planTraitLevel, signedPd, statGroups, takesMorePd, traitKind, type GearSlot, type Skill } from '@wander/rules';
 import { Costs, Icon, ItemSlot, RichText, SkillSlot, SkillTree, Slot, StatRequirements, useContent, useLanguage } from '@wander/ui';
 import type { Pick } from '../contexts.ts';
-import { EquipmentDetail, Gist, ItemDetail, SkillDetail } from './details.tsx';
+import { EquipmentDetail, Gist, ItemDetail, Requires, SkillDetail } from './details.tsx';
 import { PdLeft } from './numbers.tsx';
 import { Button, Popup } from './parts.tsx';
 import styles from './sheet.module.css';
@@ -142,7 +142,7 @@ function TraitPicker({ kind, at }: { kind: 'facilidade' | 'complicacao'; at?: st
             </div>
             {asking
               ? <div className={styles.row}>{t('character.alongWith')} {asking.map((id) => { const other = content.traitLevelsById.get(id); return other && <Button key={id} onClick={() => add(level.id, [id])}>{tier(other)}</Button>; })}</div>
-              : <p><RichText text={text('TraitLevels', level)} /></p>}
+              : <><p><RichText text={text('TraitLevels', level)} /></p><Requires of={level} /></>}
           </div>
         )}
       </div>

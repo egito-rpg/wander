@@ -6,7 +6,7 @@ import {
 } from '@wander/rules';
 import { CastTime, Costs, Icon, iconOf, ItemSlot, NamedIcon, RichText, SkillSlot, Slot, useContent, useLanguage, type IconName } from '@wander/ui';
 import { Attributes } from './Attributes.tsx';
-import { byMoment, dieOf, Effects, Gist, GroupNames } from './details.tsx';
+import { byMoment, dieOf, Effects, Gist, GroupNames, Requires } from './details.tsx';
 import { Budget, Count, PdLeft, Total, TotalField, useTyped } from './numbers.tsx';
 import { Card, Part, Place, StatIcon } from './parts.tsx';
 import { slotLabel } from './pickers.tsx';
@@ -290,8 +290,8 @@ function Kind({ kind }: { kind: 'facilidade' | 'complicacao' }) {
         return (
           <Place key={i} label="" name={own} className={card ? styles.card : `${styles.entry} ${styles.trait}`} onClick={() => pick({ kind, at: level.id })}>
             {card
-              ? <Card picture={pd} name={own} facts={<small>{tier(level)}</small>}><p><RichText text={text('TraitLevels', level)} /></p></Card>
-              : <>{pd}<strong>{own} <small>{tier(level)}</small></strong><Taste text={text('TraitLevels', level)} /></>}
+              ? <Card picture={pd} name={own} facts={<small>{tier(level)}</small>}><p><RichText text={text('TraitLevels', level)} /></p><Requires of={level} held /></Card>
+              : <>{pd}<strong>{own} <small>{tier(level)}</small></strong><Taste text={text('TraitLevels', level)} /><Requires of={level} held /></>}
           </Place>
         );
       })}

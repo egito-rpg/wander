@@ -9,6 +9,7 @@ import { EditorDataProvider } from '../editor/EditorData.tsx';
 import door from '../editor/editor.module.css';
 import { createAutosave, savesDone, type SaveState } from './autosave.ts';
 import { changed, start, undone } from './history.ts';
+import { PdNews } from './numbers.tsx';
 import { Button } from './parts.tsx';
 import { Picker } from './pickers.tsx';
 import styles from './sheet.module.css';
@@ -85,12 +86,15 @@ function OpenSheet({ character, onReload }: { character: SavedCharacter; onReloa
     <SheetContext.Provider value={value}>
       <main className={styles.page}>
         <SheetView />
-        {(undo || state !== 'saved') && (
-          <div className={`${styles.window} ${styles.saved}`} data-state={state}>
-            <span role="status"><Icon name="floppy" />{t(STATE_TEXT[state])}</span>
-            {state === 'outdated' ? <Button onClick={onReload}>{t('character.reload')}</Button> : undo && <Button icon="undo" onClick={undo}>{t('character.undo')}</Button>}
-          </div>
-        )}
+        <div className={styles.dock}>
+          <PdNews />
+          {(undo || state !== 'saved') && (
+            <div className={`${styles.window} ${styles.saved}`} data-state={state}>
+              <span role="status"><Icon name="floppy" />{t(STATE_TEXT[state])}</span>
+              {state === 'outdated' ? <Button onClick={onReload}>{t('character.reload')}</Button> : undo && <Button icon="undo" onClick={undo}>{t('character.undo')}</Button>}
+            </div>
+          )}
+        </div>
       </main>
       {picking && <Picker what={picking} />}
       <Tips />

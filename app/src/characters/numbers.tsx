@@ -1,5 +1,5 @@
 /** The sheet's numbers. Each one knows what it's made of, and shows it as an equation when pointed at (tips.tsx). */
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { Field, Numbers } from '@wander/rules';
 import { Icon, useLanguage } from '@wander/ui';
 import styles from './sheet.module.css';
@@ -99,6 +99,46 @@ export function Budget({ name, free, total, bad }: { name: string; free: ReactNo
 export function PdLeft() {
   const { t } = useLanguage();
   return <span className={styles.left}><Icon name="book" /><Total code="PD" /> {t('character.pdFree')}</span>;
+}
+
+/** Whether any free PD number is on the screen. */
+const pdInSight = () => [...document.querySelectorAll('[data-equation="PD"]')].some((el) => {
+  const { top, bottom } = el.getBoundingClientRect();
+  return top >= 0 && bottom <= window.innerHeight;
+});
+const PD_NEWS_MS = 2500;
+
+/** Conhecimento gives PD, which is further down the sheet. When it changes with no PD in sight, this shows it at the bottom of the screen for a moment. */
+export function PdNews() {
+  const { d } = useSheet();
+  const { t } = useLanguage();
+  const knowledge = d.base.CON;
+  const total = d.numbers.PDT.value;
+  const before = useRef({ knowledge, total });
+  /** All the PD there was before the changes being shown. */
+  const [from, setFrom] = useState<number | null>(null);
+  useEffect(() => {
+    const was = before.current;
+    before.current = { knowledge, total };
+    if (was.knowledge !== knowledge && !pdInSight()) setFrom((now) => now ?? was.total);
+  }, [knowledge, total]);
+  useEffect(() => {
+    if (from === null) return;
+    const timer = setTimeout(() => setFrom(null), PD_NEWS_MS);
+    return () => clearTimeout(timer);
+  }, [from, knowledge]);
+  const by = from === null ? 0 : total - from;
+  return (
+    <div role="status">
+      {from !== null && (
+        <div className={`${styles.window} ${styles.news}`}>
+          <Icon name="book" size="large" />{t('character.pd')}
+          <b>{minus(d.numbers.PD.value)} / {total}</b>
+          {by !== 0 && <b key={by} className={styles.by} data-less={by < 0 || undefined}>{by < 0 ? minus(by) : `+${by}`}</b>}
+        </div>
+      )}
+    </div>
+  );
 }
 
 const NAMES = { PD: 'character.free', PDT: 'character.total', XP: 'character.free', POD: 'character.power' } as const;

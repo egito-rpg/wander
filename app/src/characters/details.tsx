@@ -3,7 +3,7 @@
  * cards (IDs, tags, levels, labels on everything) are for the compendium and the Editor.
  */
 import { Fragment, useState, type ReactNode } from 'react';
-import { characteristicGroups, costsOf, plainNumbers, rollOf, type Equipment, type HeldCharacteristic, type Item, type Skill } from '@wander/rules';
+import { characteristicGroups, costsOf, levelGroups, plainNumbers, rollOf, type Equipment, type HeldCharacteristic, type Item, type Skill, type TraitLevel } from '@wander/rules';
 import { CastTime, Costs, Icon, ItemSlot, NamedIcon, RichText, SkillSlot, Slot, useContent, useLanguage } from '@wander/ui';
 import { StatIcon } from './parts.tsx';
 import styles from './sheet.module.css';
@@ -40,9 +40,9 @@ export const byMoment = (groups: Groups) => {
 };
 
 /** "Puxar, Sangrar ou Desarmar": one of these is chosen. */
-function Either({ of: group, children }: { of: HeldCharacteristic[]; children: (held: HeldCharacteristic) => ReactNode }) {
+function Either<T>({ of: group, children }: { of: T[]; children: (one: T, i: number) => ReactNode }) {
   const { t } = useLanguage();
-  return group.map((held, i) => <Fragment key={held.characteristic.id}>{i > 0 && (i < group.length - 1 ? ', ' : ` ${t('card.or')} `)}{children(held)}</Fragment>);
+  return group.map((one, i) => <Fragment key={i}>{i > 0 && (i < group.length - 1 ? ', ' : ` ${t('card.or')} `)}{children(one, i)}</Fragment>);
 }
 
 /** The names of what a weapon does. Pointing at one says what it is (tips.tsx). */
@@ -54,6 +54,33 @@ export function GroupNames({ of: groups, and = ', ' }: { of: Groups; and?: strin
       <Either of={group}>{({ characteristic, value }) => <span className={styles.explained} data-characteristic={characteristic.id} data-value={value ?? undefined}>{name('Characteristics', characteristic)}</span>}</Either>
     </Fragment>
   ));
+}
+
+/**
+ * The names of the Facilidades and Complicações a level requires. Pointing at one says what it does (tips.tsx).
+ * Where any of a few will do, `held` leaves only what the character has, if it has one.
+ */
+export function Requires({ of: level, held }: { of: TraitLevel; held?: boolean }) {
+  const content = useContent();
+  const { sheet } = useSheet();
+  const { t } = useLanguage();
+  const { trait, tier } = useWords();
+  const groups = levelGroups(level).map((group) => {
+    const own = held ? group.filter((id) => sheet.levels.includes(id)) : [];
+    return (own.length ? own : group).map((id) => content.traitLevelsById.get(id)).filter((found) => found !== undefined);
+  }).filter((group) => group.length);
+  if (!groups.length) return null;
+  return (
+    <small className={styles.requires}>
+      {t('character.requires')} {groups.map((group, i) => (
+        <Fragment key={i}>
+          {i > 0 && ', '}
+          {/* "Identidade Bom ou Péssimo": levels of one trait say its name once. */}
+          <Either of={group}>{(other, at) => <span className={styles.explained} data-level={other.id} tabIndex={0}>{other.trait_id !== group[at - 1]?.trait_id && `${trait(other)} `}{tier(other)}</span>}</Either>
+        </Fragment>
+      ))}
+    </small>
+  );
 }
 
 function Effect({ of: { characteristic, value } }: { of: HeldCharacteristic }) {
