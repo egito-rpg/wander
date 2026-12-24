@@ -57,10 +57,11 @@ export function drawAnimal(painter: Painter, a: Animal, t: number) {
   place(x, a.y - up, dir);
 }
 
+/** How far something flies before it comes back, starting 200 pixels outside the picture. */
+export const FLIGHT = 1500;
 export function drawFlyer(painter: Painter, f: Flyer, t: number) {
   const { dusk, cave, dot } = painter;
-  const span = 1500,
-    along = (t * f.speed + f.start) % span,
+  const along = (t * f.speed + f.start) % FLIGHT,
     x0 = f.dir > 0 ? along - 200 : WIDTH + 200 - along;
   const c = f.kind === 'bats' ? (cave ? 0x141020 : 0x16142a) : f.kind === 'owl' ? 0xb8a890 : f.kind === 'hawk' ? 0x5c4030 : dusk ? 0x242038 : 0x3c4660;
   for (let i = 0; i < f.n; i++) {

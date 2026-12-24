@@ -7,6 +7,7 @@ import { CharacterPage } from './characters/CharacterPage.tsx';
 import { CharactersPage } from './characters/CharactersPage.tsx';
 import { EditorPage } from './editor/EditorPage.tsx';
 import { CreditsPage } from './routes/Credits.tsx';
+import { GamePage } from './routes/Game.tsx';
 import { TopBar } from './TopBar.tsx';
 
 // Development-only pages: the component gallery (with the local content it shows) and
@@ -38,6 +39,7 @@ const router = createBrowserRouter([
       { path: '/characters', element: <CharactersPage />, handle: { signsIn: true } },
       { path: '/characters/:id', element: <CharacterPage />, handle: { signsIn: true } },
       { path: '/credits', element: <CreditsPage /> },
+      { path: '/game', element: <GamePage /> },
       ...(GalleryPage ? [{ path: '/gallery', element: <GalleryPage /> }] : []),
       ...(DevSheets ? [{ path: '/dev/sheets', element: <DevSheets /> }] : []),
       { path: '*', element: <Navigate to="/" replace /> },

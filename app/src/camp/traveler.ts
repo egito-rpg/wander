@@ -1,12 +1,12 @@
 /**
  * Someone who walks to the camp while a page loads. The road there repeats for as long as they
- * need it (road.ts). Once the page is ready the camera goes ahead to the camp, and they run
- * in after it, go into the tent and are gone. If the page breaks they kneel, and can be played
+ * need it (road.ts). Once the page is ready the camp is just ahead, and they hurry there
+ * with the camera, go into the tent and are gone. If the page breaks they kneel, and can be played
  * with (game.ts).
  */
 import type { Game } from './game.ts';
 import { FLOOR, type Painter } from './painter.ts';
-import { drawFromBehind, drawPerson } from './people.ts';
+import { drawFromBehind, drawPerson, stepAt } from './people.ts';
 import type { Person } from './roll.ts';
 
 /** The tent's entrance. */
@@ -19,12 +19,12 @@ const OPENING = 116;
 /** How long they stand there before kneeling, in twentieths of a second. */
 const STUNNED = 6;
 
-/** `at` is where they are on the road, and null when nobody is walking. It goes on past DOOR, into the tent. `kneeling` counts since things went wrong. */
-export type Traveler = { at: number | null; kneeling: number };
+/** `at` is where they are on the road, and null when nobody is walking. It goes on past DOOR, into the tent. `kneeling` counts since things went wrong. `pace` is how fast they come into the camp. */
+export type Traveler = { at: number | null; kneeling: number; pace: number };
 export const isDown = ({ kneeling }: Traveler) => kneeling > STUNNED;
 
-/** `lantern` is its light, 40 pixels wide, if it's dark enough to show. */
-export function drawTraveler(ctx: CanvasRenderingContext2D, painter: Painter, person: Person, traveler: Traveler, runs: boolean, game: Game | null, lantern: HTMLCanvasElement | null, tick: number) {
+/** `stride` is how many pixels each drawing of the legs lasts. `lantern` is its light, 40 pixels wide, if it's dark enough to show. */
+export function drawTraveler(ctx: CanvasRenderingContext2D, painter: Painter, person: Person, traveler: Traveler, stride: number, game: Game | null, lantern: HTMLCanvasElement | null, tick: number) {
   const { at, kneeling } = traveler;
   if (at === null) return;
   const x = Math.floor(at),
@@ -32,11 +32,10 @@ export function drawTraveler(ctx: CanvasRenderingContext2D, painter: Painter, pe
   if (inside <= 0) {
     const down = isDown(traveler),
       up = Math.round(game?.height ?? 0),
-      ducks = !!game && !game.over && game.ducking && !up,
-      stride = runs ? 8 : 4;
+      ducks = !!game && !game.over && game.ducking && !up;
     if (lantern) ctx.drawImage(lantern, x - (down ? 10 : 13), FLOOR - (down ? 23 : 27) - up);
     drawPerson(painter, { ...person, x }, tick, {
-      step: up ? 1 : kneeling ? 0 : 1 + (Math.floor(Math.abs(x) / stride) % 2),
+      step: up ? 1 : kneeling ? 0 : stepAt(x / stride),
       up,
       body: down ? 'kneels' : ducks ? 'ducks' : 'stands',
     });

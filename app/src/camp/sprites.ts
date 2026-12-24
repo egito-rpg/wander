@@ -57,10 +57,11 @@ export const FLYING = [
   ['...aa......', '...aaa.....', '....aaa....', 'aa.aaaaaea.', '.aaaaaaaann', '...AAAA....'],
   ['...........', '...........', 'aa.aaaaaea.', '.aaaaaaaann', '...AAAa....', '...aaa.....'],
 ];
+/** Standing, both feet on the ground, and one leg passing the other, which is a pixel taller. */
 export const LEGS = [
   ['..pp.pp...', '..pp.pp...', '..Pp.pp...', '..Pp.pp...', '..Pp.pp...', '..bb.bb...', '..bbb.bbb.'],
   ['...pppp...', '...pppp...', '..PP.pp...', '..PP..pp..', '.PP...pp..', '.bb...bb..', '.bbb..bbb.'],
-  ['...pppp...', '...pppp...', '...Ppp....', '...Ppp....', '...Ppp....', '...bbb....', '...bbbb...'],
+  ['..ppppp...', '..ppppp...', '..Ppppp...', '..PPppp...', '.PP..pp...', '.bb..pp...', '.b...bb...', '.....bbb..'],
 ];
 /** What's worn on the head. [x, y] is its corner, counted from the head's corner. */
 export const HATS: Record<string, { at: [number, number]; rows: string[] }> = {

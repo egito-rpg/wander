@@ -32,7 +32,10 @@ export function drawFromBehind({ palette, clear, box, stamp, place }: Painter, p
   place(at, floor, 1);
 }
 
-/** How the traveler moves: which legs, how far off the ground, and what the body does. */
+/** The legs of someone walking, counting their steps. The second half is the same with the other leg in front. */
+export const stepAt = (count: number) => 1 + (((Math.floor(count) % 4) + 4) % 4);
+
+/** How the traveler moves: which legs (0 stands, and stepAt), how far off the ground, and what the body does. */
 export type Pose = { step: number; up: number; body: 'stands' | 'ducks' | 'kneels' };
 
 export function drawPerson(painter: Painter, p: Person, t: number, pose: Pose = { step: 0, up: 0, body: 'stands' }) {
@@ -59,6 +62,10 @@ export function drawPerson(painter: Painter, p: Person, t: number, pose: Pose = 
       const hat = id && HATS[id];
       if (hat) stamp(hat.rows, x + hat.at[0], y + hat.at[1], face);
     }
+  };
+  const legs = (step: number, x: number, low = 0) => {
+    const rows = LEGS[step > 2 ? step - 2 : step]!.slice(low);
+    stamp(rows, x, -rows.length, step > 2 ? { ...c, p: c.P!, P: c.p! } : c);
   };
   if (p.sits) {
     const nod = p.act === 'nap' ? (wave(k, 4) > 0 ? 1 : 0) : p.act === 'lute' ? (k % 10 < 5 ? 1 : 0) : p.act === 'read' ? 1 : 0,
@@ -223,7 +230,7 @@ export function drawPerson(painter: Painter, p: Person, t: number, pose: Pose = 
       y = -21 + pose.dy,
       [hx, hy] = pose.hand;
     if (pose.axe === null) axe(box, x + 6, y + 8, 146, 9);
-    stamp(LEGS[pose.leg]!, x, -7, c);
+    legs(pose.leg, x);
     stamp(STAND.slice(5), x, y + 5, c);
     stamp(STAND.slice(0, 5), x, y, face);
     head(x + 2, y);
@@ -252,7 +259,7 @@ export function drawPerson(painter: Painter, p: Person, t: number, pose: Pose = 
       go = lap < 40 ? lap : lap < 50 ? 40 : lap < 90 ? 90 - lap : 0;
     at = Math.round(604 + go);
     dir = lap < 50 ? 1 : -1;
-    step = lap < 40 || (lap >= 50 && lap < 90) ? 1 + (Math.floor(k / 3) % 2) : 0;
+    step = lap < 40 || (lap >= 50 && lap < 90) ? stepAt(k / 3) : 0;
   }
   const low = { stands: 0, ducks: 5, kneels: 4 }[pose.body],
     kneels = pose.body === 'kneels';
@@ -260,7 +267,7 @@ export function drawPerson(painter: Painter, p: Person, t: number, pose: Pose = 
   // Someone on their knees hangs their head, and breathes.
   const nod = kneels ? (wave(k, 4) > 0 ? 2 : 1) : low ? 2 : 0;
   const y = -21 + low,
-    bob = step === 2 && !low ? -1 : 0;
+    bob = step && step % 2 === 0 && !low ? -1 : 0;
   if (p.act === 'travel') {
     // a backpack with a blanket rolled on top
     box(x - 3, y + 7 + bob, 4, 7, PACK);
@@ -268,7 +275,8 @@ export function drawPerson(painter: Painter, p: Person, t: number, pose: Pose = 
     box(x - 4, y + 4 + bob, 5, 3, c.t!);
     box(x - 4, y + 6 + bob, 5, 1, scale(c.t!, 0.75));
   }
-  stamp(kneels ? KNEELING : LEGS[step]!.slice(low), x, y + 14, c);
+  if (kneels) stamp(KNEELING, x, -KNEELING.length, c);
+  else legs(step, x, low);
   stamp(STAND.slice(5), x, y + 5 + bob, c);
   stamp(STAND.slice(0, 5), x + (low ? 1 : 0), y + bob + nod, face);
   head(x + 2 + (low ? 1 : 0), y + bob + nod);

@@ -1,6 +1,6 @@
 /**
  * The game that can be played while a page is broken: the traveler runs by themselves, and jumps
- * over or ducks under what comes. Only the rules. play.ts draws it and Trouble.tsx has the
+ * over or ducks under what comes. Only the rules. play.ts draws it and Runner.tsx has the
  * controls. Lengths are pixels of the camp's picture, times are seconds.
  */
 /** What can be in the way: how wide it is to each side, how far off the ground it starts and ends, and the score it shows up from. */
