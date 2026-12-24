@@ -12,8 +12,8 @@ const BY_NAME: Record<string, IconName> = {
   Grappling: 'hand', Ilusão: 'mask', Liderança: 'crown', Luz: 'sun', Magia: 'hat', Movimento: 'boot', Ofício: 'hammer', Passiva: 'gear',
   Ritual: 'candle', Sobrevivência: 'leaf', Trevas: 'moon', Vestes: 'robe', Vida: 'sprout',
   Bomba: 'blast', Munição: 'pierce', Revestimento: 'venom',
-  // Cast times and costs.
-  Ação: 'clock', 'Ação Especial': 'stopwatch', Atividade: 'hourglass', Fadiga: 'drop', Motivação: 'flag', Ferida: 'claws',
+  // Cast times and costs. Vigor, Vida and Esperança, which these go against, have their own symbols below.
+  Ação: 'clock', 'Ação Especial': 'stopwatch', Atividade: 'hourglass', Fadiga: 'drop', Motivação: 'sparkles', Ferida: 'claws',
   // Rules terms, on their own cards.
   Alvo: 'target', Vantagem: 'up', Desvantagem: 'down', Turno: 'round', Rodada: 'round', 'Alcance Corpo-a-corpo': 'sword', 'Alcance à Distância': 'bow',
   'Terreno Difícil': 'rocks', 'Descanso Longo': 'bed', Região: 'map', Jornada: 'compass', 'Pontos de Experiência': 'spark', Explosão: 'blast',
@@ -30,7 +30,9 @@ const BY_NAME: Record<string, IconName> = {
 export const iconOf = (name: string): IconName | undefined => BY_NAME[name];
 
 const BY_STAT: Record<string, IconName> = {
-  FIS: 'punch', SEN: 'eye', INF: 'speech', ESP: 'spirit', TEC: 'wrench', CON: 'manual', INS: 'paw', VIG: 'greenHeart', VID: 'redHeart', ESPE: 'blueHeart', DES: 'boot', QUA: 'spark',
+  FIS: 'punch', SEN: 'eye', INF: 'speech', ESP: 'spirit', TEC: 'wrench', CON: 'manual', INS: 'crystalBall', VIG: 'heartbeat', VID: 'redHeart', ESPE: 'warmSun', DES: 'boot', QUA: 'spark',
+  // Not a row of Stats, but the character sheet shows it like the other resources.
+  MANA: 'mana',
 };
 export const statIcon = (code: string): IconName | undefined => BY_STAT[code];
 

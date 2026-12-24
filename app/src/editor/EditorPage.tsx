@@ -17,12 +17,10 @@ import {
 } from '@wander/ui';
 import { CONTENT_TYPES } from '@wander/content';
 import { scrollToContent } from '../camp/scroll.ts';
-import { useAuth } from '../auth/AuthProvider.tsx';
-import { askGoogle } from '../adapters/sheets/connection.ts';
 import { withId, type RowValues } from '../adapters/sheets/adapter.ts';
 import type { CellValue } from '../adapters/sheets/transport.ts';
 import { EditorDataProvider, useEditorData } from './EditorData.tsx';
-import { offlineAdapter } from './offline.ts';
+import { AdminsOnly, WithContent } from './Door.tsx';
 import { changedValues, childrenChanged, draftFrom, emptyDraft, isDirty, mergeDraft, PENDING_ID, problemsFor, typeById, type Draft } from './draft.ts';
 import { SelectionTools } from './bulk.tsx';
 import { cardFor, toggled, useOpenNotes } from './CardFrame.tsx';
@@ -61,48 +59,14 @@ const savedType = () => TYPES.find((tp) => tp.id === remembered('wander-editor-t
 /** Today in the browser's time zone, as Sheets dates are written (2026-11-22). */
 const today = () => new Date().toLocaleDateString('sv-SE');
 
-export function EditorPage() {
-  const { t } = useLanguage();
-  const { loading, session, profile } = useAuth();
-  // Offline mode only touches an in-memory copy of the local snapshot, so it needs no account.
-  if (offlineAdapter) return <EditorDataProvider><Editor /></EditorDataProvider>;
-  if (loading || (session && !profile)) return null;
-  if (!session || !profile?.is_admin) {
-    return <main className={styles.workspace}><section className={styles.door}><p>{t(session ? 'editor.adminsOnly' : 'editor.signInFirst')}</p></section></main>;
-  }
-  return (
+export const EditorPage = () => (
+  <AdminsOnly page="editor">
     <EditorDataProvider>
-      <Editor />
+      {/* One content for every view. Deleted rows load too, so the Trash shows like everything else. */}
+      <WithContent includeDeleted>{(tables) => <Workspace tables={tables} />}</WithContent>
     </EditorDataProvider>
-  );
-}
-
-function Editor() {
-  const { t } = useLanguage();
-  const { tables, connected, error, reload } = useEditorData();
-  // One for every view. Deleted rows load too, so the Trash shows like everything else.
-  const content = useMemo(() => tables && loadContent(tables, { includeDeleted: true }), [tables]);
-  if (tables && content) return <ContentProvider content={content}><Workspace tables={tables} /></ContentProvider>;
-  return (
-    <main className={styles.workspace}>
-      <section className={styles.door}>
-        {!connected ? (
-          <>
-            <p>{t('editor.connectHint')}</p>
-            <button type="button" className={styles.primary} onClick={askGoogle}>{t('editor.connect')}</button>
-          </>
-        ) : error ? (
-          <>
-            <p className={styles.problem}>{t('editor.error', { message: error })}</p>
-            <button type="button" className={styles.primary} onClick={reload}>{t('editor.retry')}</button>
-          </>
-        ) : (
-          <p>{t('editor.loading')}</p>
-        )}
-      </section>
-    </main>
-  );
-}
+  </AdminsOnly>
+);
 
 type Pane = 'list' | 'edit' | 'preview';
 type SaveState = { kind: 'idle' | 'saving' | 'saved' } | { kind: 'error'; message: string };

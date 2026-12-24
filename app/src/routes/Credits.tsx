@@ -30,7 +30,7 @@ const ART: Credit[] = [
   },
   {
     name: '1-bit Pixel Icons', url: 'https://nikoichu.itch.io/pixel-icons', author: 'Nikoichu', authorUrl: 'https://nikoichu.itch.io', use: 'credits.use.pixelIcons', license: CC0,
-    sample: icons('d4', 'd8', 'd10', 'd12', 'd20', 'punch', 'eye', 'paw'),
+    sample: icons('d4', 'd8', 'd10', 'd12', 'd20', 'punch', 'eye', 'crystalBall'),
   },
   {
     name: 'RPG Ability Icons', url: 'https://frosty-rabbid.itch.io/rpg-ability-icons', author: 'frosty_rabbid', authorUrl: 'https://frosty-rabbid.itch.io', use: 'credits.use.abilityIcons', license: CC0,

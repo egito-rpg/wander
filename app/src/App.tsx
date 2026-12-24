@@ -1,8 +1,10 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, useMatch } from 'react-router';
 import { LanguageProvider, ThemeProvider, Tooltip } from '@wander/ui';
 import { AuthProvider } from './auth/AuthProvider.tsx';
 import { CampPage } from './camp/Camp.tsx';
+import { CharacterPage } from './characters/CharacterPage.tsx';
+import { CharactersPage } from './characters/CharactersPage.tsx';
 import { EditorPage } from './editor/EditorPage.tsx';
 import { CreditsPage } from './routes/Credits.tsx';
 import { TopBar } from './TopBar.tsx';
@@ -15,12 +17,14 @@ const DevSheets = import.meta.env.DEV ? lazy(() => import('./routes/DevSheets.ts
 
 /** The camp, the top bar and, under them, the page of the current address. */
 function Layout() {
+  // A sheet has longer tooltips of its own, and shows this one among them (characters/tips.tsx).
+  const sheet = useMatch('/characters/:id');
   return (
     <>
       <CampPage bar={<TopBar />}>
         <Suspense fallback={null}><Outlet /></Suspense>
       </CampPage>
-      <Tooltip />
+      {!sheet && <Tooltip />}
     </>
   );
 }
@@ -29,8 +33,10 @@ const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { path: '/', element: <Navigate to={GalleryPage ? '/gallery' : '/editor'} replace /> },
-      { path: '/editor', element: <EditorPage /> },
+      { path: '/', element: <Navigate to={GalleryPage ? '/gallery' : '/characters'} replace /> },
+      { path: '/editor', element: <EditorPage />, handle: { signsIn: true } },
+      { path: '/characters', element: <CharactersPage />, handle: { signsIn: true } },
+      { path: '/characters/:id', element: <CharacterPage />, handle: { signsIn: true } },
       { path: '/credits', element: <CreditsPage /> },
       ...(GalleryPage ? [{ path: '/gallery', element: <GalleryPage /> }] : []),
       ...(DevSheets ? [{ path: '/dev/sheets', element: <DevSheets /> }] : []),

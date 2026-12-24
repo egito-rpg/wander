@@ -40,6 +40,26 @@ h3 {
   font-weight: 400;
 }
 
+/* A faded line with a gold diamond in the middle. */
+hr {
+  width: 100%;
+  height: 9px;
+  margin: 0;
+  border: 0;
+  background: linear-gradient(var(--color-border), var(--color-border)) center / 100% 1px no-repeat;
+  mask: linear-gradient(90deg, transparent, #000 25% 75%, transparent);
+}
+
+hr::after {
+  content: '';
+  display: block;
+  width: 9px;
+  height: 9px;
+  margin: auto;
+  background: var(--color-accent);
+  rotate: 45deg;
+}
+
 a {
   color: var(--color-link);
 }

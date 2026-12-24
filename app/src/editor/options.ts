@@ -11,9 +11,10 @@
  * Order (decided 2026-11-26): alphabetical by what the dropdown shows. Choices that come
  * in levels are grouped by level first, then alphabetical inside each group: skills by
  * their level, trait levels by their tier, characteristics by whether they take a crit. Lists that are themselves a ladder keep their
- * order: status (most private to most public) and the trait tiers (worst to best).
+ * order: status (most private to most public) and the trait tiers (worst to best). Attributes keep
+ * the character sheet's.
  */
-import { CONTENT_TYPES, COST_UNITS, STATUS, type ContentType, type Field, type Label, type Row, type Tables } from '@wander/content';
+import { CONTENT_TYPES, COST_UNITS, STATS, STATUS, type ContentType, type Field, type Label, type Row, type Tables } from '@wander/content';
 import { compareTiers, signedPd, type Language } from '@wander/rules';
 import { disciplineIcon, formatNumber, iconOf, interpolate, MESSAGES, statIcon, statusIcon, type IconName, type MessageKey } from '@wander/ui';
 
@@ -29,6 +30,8 @@ export interface Option {
 const text = (value: unknown) => (value === null || value === undefined ? '' : String(value));
 const alphabetical = (a: string, b: string) => a.localeCompare(b, 'pt', { numeric: true, sensitivity: 'base' });
 const byLabel = (a: Option, b: Option) => alphabetical(a.label, b.label);
+/** A stat's place in the order they always show in. One the code doesn't know goes last. */
+const statPlace = (code: string) => { const at = STATS.findIndex((s) => s.code === code); return at < 0 ? STATS.length : at; };
 const cache = new WeakMap<Tables, Map<Language, Map<Field, Option[] | null>>>();
 const autoCache = new WeakMap<Tables, Map<string, string>>();
 
@@ -114,6 +117,7 @@ function compute(field: Field, tables: Tables, language: Language): Option[] | n
         .map((o) => ({ ...o, label: withPd(o.label, tiers.find((t) => t.name === o.value)?.pd ?? null) }))
         .sort((a, b) => order.indexOf(a.value) - order.indexOf(b.value));
     }
+    if (tab === 'Stats') return options.sort((a, b) => statPlace(a.value) - statPlace(b.value) || byLabel(a, b));
     return options.sort(byLabel);
   };
   if (field.type === 'enum' || (field.type === 'tags' && field.options)) {

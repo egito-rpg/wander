@@ -63,6 +63,11 @@ export const dark = {
   warn: '#f4c878',
   /** A number that grows with the weapon's level. */
   scaled: '#9be3d6',
+  /** A box marked with Fadiga, a Ferida, Motivação or burned Mana. */
+  fatigue: '#17472b',
+  wounds: '#5a1522',
+  motivation: '#2d5bb8',
+  mana: '#1b3264',
 
   /* ── overlays ──────────────────────────────────────────────────────────────── */
 
@@ -95,6 +100,10 @@ export const light: Palette = {
   bad: '#9c2a1a',
   warn: '#7c4a00',
   scaled: '#0a5a5e',
+  fatigue: '#a9dba0',
+  wounds: '#ff9ea2',
+  motivation: '#86b0ff',
+  mana: '#b9d3f5',
 
   backdrop: 'rgb(30 30 60 / 0.5)',
 };

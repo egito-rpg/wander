@@ -103,6 +103,45 @@
   min-height: calc(100vh - var(--camp-strip));
 }
 
+/*
+ * A title screen (TitleScreen.tsx) has nothing to scroll to: the camp fills the window, and the
+ * page stands in its sky, in whatever room the top bar leaves above the tent and the fire.
+ */
+.world:has([data-title-screen]) {
+  --camp-peek: 0px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  padding: 24px 22px 0;
+  background: var(--camp-sky);
+}
+
+.world:has([data-title-screen]) .hero {
+  display: contents;
+  animation: none;
+}
+
+.world:has([data-title-screen]) .down {
+  display: none;
+}
+
+.world:has([data-title-screen]) .content {
+  display: grid;
+  flex: 1 0 auto;
+  align-content: center;
+  min-height: 0;
+  margin: 0;
+  padding: 24px 0;
+}
+
+/* Keeps the page above the camp. It gets the free height first, so a short window only loses some of the camp. */
+.world:has([data-title-screen])::after {
+  content: '';
+  flex: 1000 0 0;
+  max-height: calc(48 * var(--camp-scale));
+}
+
 /* The Editor's tabs take two rows here, and both should show under the big camp. */
 @media (max-width: 899px) {
   .world[data-page='editor'] {
@@ -119,7 +158,8 @@
     --camp-strip: 280px;
   }
 
-  .hero {
+  .hero,
+  .world:has([data-title-screen]) {
     padding: 18px 14px 0;
   }
 }

@@ -1,0 +1,32 @@
+.screen {
+  display: grid;
+  justify-items: center;
+}
+
+.window {
+  --icon-margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: min(100%, 460px);
+  padding: 26px 28px 30px;
+  background: linear-gradient(var(--color-window-top), var(--color-window-bottom));
+  box-shadow: var(--frame);
+  text-align: center;
+}
+
+.window > * {
+  margin: 0;
+}
+
+.window h1 {
+  font: 64px/1 'Jacquard 24', serif;
+}
+
+.window > div {
+  margin-top: 8px;
+}
+
+.window p {
+  text-wrap: balance;
+}

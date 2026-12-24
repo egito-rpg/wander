@@ -1,0 +1,2151 @@
+/* The character sheet, its pop-ups, and the list of characters. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 22px 80px;
+}
+
+:where(.page) button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+:where(.page) :is(h1, h2, p, dl, dd, ul) {
+  margin: 0;
+  padding: 0;
+}
+
+:where(.page) h2 {
+  font: 27px/1.15 var(--font-title);
+}
+
+:where(.page) small {
+  font-size: inherit;
+  color: var(--color-muted);
+}
+
+.window {
+  padding: 16px 18px 18px;
+  background: linear-gradient(var(--color-window-top), var(--color-window-bottom));
+  box-shadow: var(--frame);
+  min-width: 0;
+}
+
+.quiet {
+  color: var(--color-muted);
+}
+
+.needs {
+  color: var(--color-bad);
+}
+
+.link {
+  padding: 0;
+  color: var(--color-link);
+  text-decoration: underline;
+  text-align: left;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.button {
+  --icon-margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: var(--pixel);
+  padding: 4px 16px;
+  background: var(--color-sunken);
+  color: var(--color-heading);
+  box-shadow: var(--button-edge);
+  font: var(--text-strong, 600) var(--text-size, 16px)/1.4 var(--font-text);
+}
+
+.button.main {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 var(--pixel) var(--color-accent), var(--button-edge);
+}
+
+.button:active:not(:disabled) {
+  translate: 0 var(--pixel);
+}
+
+.button:disabled,
+.stepper button:disabled {
+  opacity: 0.45;
+}
+
+.button input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.input {
+  min-width: 0;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 12px;
+  border: 0;
+  background: var(--color-sunken);
+  color: var(--color-txt);
+  box-shadow: var(--field-edge);
+  font: var(--text-size, 16px)/1.5 var(--font-text);
+}
+
+.input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+textarea.input {
+  resize: vertical;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stepper button {
+  min-width: 44px;
+  min-height: 44px;
+  margin: var(--pixel);
+  background: var(--color-sunken);
+  color: var(--color-heading);
+  box-shadow: var(--button-edge);
+  font: 27px/1 var(--font-title);
+}
+
+.stepper button:active:not(:disabled) {
+  translate: 0 var(--pixel);
+}
+
+.stepper output {
+  min-width: 1.4em;
+  text-align: center;
+  color: var(--color-heading);
+  font: 27px/1 var(--font-title);
+}
+
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.switch button {
+  --icon-margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-bottom: var(--pixel) solid transparent;
+  color: var(--color-muted);
+}
+
+.switch button:hover {
+  color: var(--color-heading);
+}
+
+.switch button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-heading);
+}
+
+.left {
+  --icon-margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.left .total {
+  min-width: 0;
+}
+
+/* What's written straight on the sheet: a field that only looks like one when it's used */
+.written {
+  min-width: 0;
+  width: 100%;
+  min-height: 32px;
+  padding: 2px 6px;
+  border: 0;
+  background: none;
+  color: var(--color-heading);
+  font: inherit;
+  text-align: inherit;
+  text-overflow: ellipsis;
+}
+
+.written::placeholder {
+  color: var(--color-muted);
+  opacity: 0.75;
+}
+
+/* Still empty: a line to write on. */
+.facts .written:placeholder-shown,
+.story .written:placeholder-shown {
+  background: linear-gradient(var(--color-border), var(--color-border)) bottom / 100% 2px no-repeat;
+}
+
+.written:hover {
+  background: var(--color-sunken);
+}
+
+.written:focus {
+  background: var(--color-sunken);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+  outline: 0;
+}
+
+textarea.written {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+/* A final number. The dots say there's an equation behind it, like a word with an explanation. */
+.total {
+  min-width: 34px;
+  color: var(--color-heading);
+  font: 27px/1.05 var(--font-title);
+  text-align: center;
+  text-decoration: underline 2px dotted var(--color-muted);
+  text-underline-offset: 4px;
+}
+
+.total[data-bonus='1'] {
+  color: var(--color-good);
+}
+
+.total[data-bonus='-1'] {
+  color: var(--color-bad);
+}
+
+input.total {
+  width: 52px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: var(--color-sunken);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-border) 55%, transparent);
+}
+
+input.total:hover,
+input.total:focus {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+  outline: 0;
+}
+
+input.total.plain {
+  text-decoration: none;
+}
+
+.totalField {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.back {
+  --icon-margin: 0;
+  position: absolute;
+  right: 100%;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+
+.equation {
+  border-collapse: collapse;
+}
+
+.equation :is(td, th) {
+  padding: 0;
+  font-weight: inherit;
+  text-align: left;
+}
+
+.equation td {
+  padding-right: 12px;
+  color: var(--color-heading);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.equation tfoot :is(td, th) {
+  padding-top: 4px;
+  border-top: 2px solid var(--color-muted);
+  color: var(--color-heading);
+}
+
+/* Identidade: the picture, the person, their story */
+.who {
+  display: grid;
+  grid-template-columns: clamp(140px, 21vw, 280px) minmax(0, 1fr) clamp(150px, 21vw, 290px);
+  gap: clamp(16px, 2.2vw, 30px);
+}
+
+.portrait {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin: 3px;
+  background-color: var(--color-sunken);
+  background-repeat: no-repeat;
+  box-shadow: 0 0 0 3px var(--color-line);
+}
+
+.picker {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  justify-items: stretch;
+  text-align: center;
+}
+
+.pickerBox {
+  touch-action: none;
+}
+
+.pickerBox[data-movable] {
+  cursor: var(--cursor-hand);
+}
+
+.pickerBox[data-over] .portrait {
+  box-shadow: 0 0 0 3px var(--color-accent);
+}
+
+.pickerBox .empty i {
+  scale: 3;
+  image-rendering: pixelated;
+}
+
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.zoom input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--color-accent);
+}
+
+.person {
+  container-type: inline-size;
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.name {
+  min-height: 58px;
+  font: 55px/1 var(--font-heading);
+}
+
+.name[data-size='medium'] {
+  font-size: 37px;
+}
+
+.name[data-size='small'] {
+  font-size: 27px;
+}
+
+/* The name between Poder and Deslocamento */
+.title {
+  display: grid;
+  grid-template: 'power name pace' auto 'power epithet pace' auto / auto minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 2px 16px;
+}
+
+.title > .name {
+  grid-area: name;
+  align-self: end;
+}
+
+.title > .epithet {
+  grid-area: epithet;
+  align-self: start;
+}
+
+.title > [data-stat='POD'] {
+  grid-area: power;
+}
+
+.title > [data-stat='DES'] {
+  grid-area: pace;
+}
+
+.epithet {
+  color: var(--color-accent);
+  font: 27px/1.1 var(--font-title);
+}
+
+.person .facts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.facts :is(label, div) {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  color: var(--color-muted);
+  line-height: 1.2;
+}
+
+/* Coins, in one purse */
+.purse {
+  --icon-margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--color-sunken);
+  box-shadow: var(--field-edge);
+}
+
+.purse label {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 14px 4px 12px;
+  color: var(--color-muted);
+  line-height: 1.2;
+}
+
+.purse input.total {
+  width: 100%;
+  max-width: 76px;
+  background: none;
+  box-shadow: none;
+}
+
+.purse input.total:is(:hover, :focus) {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.stash {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 22px;
+}
+
+.story {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 6px;
+  color: var(--color-heading);
+  font: 27px/1.15 var(--font-title);
+}
+
+.story .written {
+  min-height: 160px;
+  padding: 6px 10px;
+  color: var(--color-txt);
+  font: var(--text-size, 16px)/1.5 var(--font-text);
+  resize: none;
+}
+
+/* The attributes in a row, with XP above the middle one */
+.vitals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.attributesHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 24px;
+  min-height: 48px;
+}
+
+.attributesHead > :last-child {
+  margin-left: auto;
+}
+
+.attributesHead .row {
+  gap: 6px 12px;
+}
+
+.attributes {
+  --medal: 112px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 14px;
+}
+
+.attributes > .budget {
+  grid-column: 1 / -1;
+}
+
+.attribute {
+  position: relative;
+  grid-area: 2 / var(--at);
+  align-self: start;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.medal {
+  --cut: polygon(0 27%, 9% 27%, 9% 18%, 18% 18%, 18% 9%, 27% 9%, 27% 0, 73% 0, 73% 9%, 82% 9%, 82% 18%, 91% 18%, 91% 27%, 100% 27%, 100% 73%, 91% 73%, 91% 82%, 82% 82%, 82% 91%, 73% 91%, 73% 100%, 27% 100%, 27% 91%, 18% 91%, 18% 82%, 9% 82%, 9% 73%, 0 73%);
+  --icon-margin: 0;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  width: var(--medal);
+  height: var(--medal);
+}
+
+.medal::before,
+.medal::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--color-line);
+  clip-path: var(--cut);
+}
+
+.medal::after {
+  inset: 4px;
+  background: var(--color-sunken);
+}
+
+.medal :is(input.total, output) {
+  width: 70px;
+  min-height: 48px;
+  background: none;
+  box-shadow: none;
+  color: var(--color-heading);
+  font: 48px/1 var(--font-title);
+  text-align: center;
+}
+
+.medal input.total[data-bonus='1'] {
+  color: var(--color-good);
+}
+
+.medal input.total[data-bonus='-1'] {
+  color: var(--color-bad);
+}
+
+.medal input.total:is(:hover, :focus) {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.medal .back {
+  right: calc(100% - 10px);
+}
+
+.attributeName {
+  color: var(--color-heading);
+  line-height: 1.2;
+}
+
+.next {
+  color: var(--color-muted);
+  line-height: 1.2;
+}
+
+.step {
+  position: absolute;
+  top: calc(var(--medal) / 2 - 22px);
+  width: 36px;
+  height: 44px;
+  background: var(--color-sunken);
+  color: var(--color-heading);
+  box-shadow: var(--button-edge);
+  font: 27px/1 var(--font-title);
+}
+
+.step.less {
+  right: calc(50% + var(--medal) / 2 - 2px);
+}
+
+.step.more {
+  left: calc(50% + var(--medal) / 2 - 2px);
+}
+
+.step:disabled {
+  color: var(--color-border);
+}
+
+.swap {
+  position: absolute;
+  inset: 0;
+}
+
+.attribute:has(.swap:hover:not(:disabled)) .medal::before,
+.attribute[data-held] .medal::before {
+  background: var(--color-accent);
+}
+
+/* The two numbers that sum the character up. They're round, so they aren't taken for attributes. */
+.ringed {
+  --icon-margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 104px;
+  color: var(--color-heading);
+  line-height: 1.2;
+}
+
+.budget {
+  display: grid;
+  grid-template-columns: 58px 10px 58px;
+  justify-content: center;
+  justify-items: center;
+  row-gap: 4px;
+  color: var(--color-heading);
+  line-height: 1.2;
+}
+
+/* As round as the circles beside it, and wide enough for two numbers */
+.pill {
+  --cut: polygon(0 28px, 0 16px, 4px 16px, 4px 12px, 8px 12px, 8px 8px, 12px 8px, 12px 4px, 16px 4px, 16px 0, calc(100% - 16px) 0, calc(100% - 16px) 4px, calc(100% - 12px) 4px, calc(100% - 12px) 8px, calc(100% - 8px) 8px, calc(100% - 8px) 12px, calc(100% - 4px) 12px, calc(100% - 4px) 16px, 100% 16px, 100% 28px, 100% calc(100% - 28px), 100% calc(100% - 16px), calc(100% - 4px) calc(100% - 16px), calc(100% - 4px) calc(100% - 12px), calc(100% - 8px) calc(100% - 12px), calc(100% - 8px) calc(100% - 8px), calc(100% - 12px) calc(100% - 8px), calc(100% - 12px) calc(100% - 4px), calc(100% - 16px) calc(100% - 4px), calc(100% - 16px) 100%, 16px 100%, 16px calc(100% - 4px), 12px calc(100% - 4px), 12px calc(100% - 8px), 8px calc(100% - 8px), 8px calc(100% - 12px), 4px calc(100% - 12px), 4px calc(100% - 16px), 0 calc(100% - 16px), 0 calc(100% - 28px));
+  position: relative;
+  isolation: isolate;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  justify-items: center;
+  justify-self: stretch;
+  margin: 0 -8px;
+  padding: 8px 8px 6px;
+}
+
+.pill::before,
+.pill::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--color-border);
+  clip-path: var(--cut);
+}
+
+.pill::after {
+  inset: 4px;
+  background: var(--color-sunken);
+}
+
+.pill strong {
+  grid-column: 1 / -1;
+  color: var(--color-muted);
+  font: 20px/1 var(--font-title);
+}
+
+.pill .total {
+  width: 48px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-heading);
+  font: 27px/30px var(--font-title);
+  text-align: center;
+}
+
+.pill input.total:is(:hover, :focus) {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.pill > b:not(.total) {
+  font: 20px/1 var(--font-title);
+}
+
+.budget > span:last-child {
+  grid-column: 3;
+}
+
+.budget[data-bad] .pill::before {
+  background: var(--color-bad);
+}
+
+.budget[data-bad] b.total {
+  color: var(--color-bad);
+}
+
+.statTip {
+  display: grid;
+  gap: 6px;
+  max-width: 300px;
+}
+
+.statTip strong {
+  --icon-margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-heading);
+  font: 27px/1.1 var(--font-title);
+}
+
+.statTip p {
+  margin: 0;
+}
+
+.statTip p + p {
+  color: var(--color-muted);
+}
+
+.ring {
+  --cut: polygon(0 50%, 0 34.62%, 3.85% 34.62%, 3.85% 26.92%, 7.69% 26.92%, 7.69% 19.23%, 11.54% 19.23%, 11.54% 15.38%, 15.38% 15.38%, 15.38% 11.54%, 19.23% 11.54%, 19.23% 7.69%, 26.92% 7.69%, 26.92% 3.85%, 34.62% 3.85%, 34.62% 0, 65.38% 0, 65.38% 3.85%, 73.08% 3.85%, 73.08% 7.69%, 80.77% 7.69%, 80.77% 11.54%, 84.62% 11.54%, 84.62% 15.38%, 88.46% 15.38%, 88.46% 19.23%, 92.31% 19.23%, 92.31% 26.92%, 96.15% 26.92%, 96.15% 34.62%, 100% 34.62%, 100% 50%, 100% 50%, 100% 65.38%, 96.15% 65.38%, 96.15% 73.08%, 92.31% 73.08%, 92.31% 80.77%, 88.46% 80.77%, 88.46% 84.62%, 84.62% 84.62%, 84.62% 88.46%, 80.77% 88.46%, 80.77% 92.31%, 73.08% 92.31%, 73.08% 96.15%, 65.38% 96.15%, 65.38% 100%, 34.62% 100%, 34.62% 96.15%, 26.92% 96.15%, 26.92% 92.31%, 19.23% 92.31%, 19.23% 88.46%, 15.38% 88.46%, 15.38% 84.62%, 11.54% 84.62%, 11.54% 80.77%, 7.69% 80.77%, 7.69% 73.08%, 3.85% 73.08%, 3.85% 65.38%, 0 65.38%, 0 50%);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 78px;
+  height: 78px;
+}
+
+.ring::before,
+.ring::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--color-border);
+  clip-path: var(--cut);
+}
+
+.ring::after {
+  inset: 3px;
+  background: var(--color-sunken);
+}
+
+.ring b.total {
+  min-width: 0;
+  font: 27px/28px var(--font-title);
+  color: var(--color-heading);
+}
+
+.ring input.total {
+  width: 34px;
+  min-height: 28px;
+  background: none;
+  box-shadow: none;
+  font: 27px/1 var(--font-title);
+}
+
+.ring input.total:is(:hover, :focus) {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+/* Beside the number, without pushing it off center. */
+.ring small {
+  position: absolute;
+  left: 51px;
+  bottom: 15px;
+  line-height: 1;
+  color: var(--color-muted);
+}
+
+.ring .back {
+  right: calc(100% - 6px);
+}
+
+.meters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+/* A pair's boxes, with its numbers over them */
+.meter {
+  container-type: inline-size;
+  --icon-margin: 0;
+  display: grid;
+  grid-template: auto 1fr / 46px minmax(0, 1fr) 46px;
+  box-shadow: var(--field-edge);
+  background: var(--color-sunken);
+}
+
+.meter[data-of='VIG'] {
+  --tile: var(--color-fatigue);
+}
+
+.meter[data-of='VID'] {
+  --tile: var(--color-wounds);
+}
+
+.meter[data-of='ESPE'] {
+  --tile: var(--color-motivation);
+}
+
+.meter[data-of='MANA'] {
+  --tile: var(--color-mana);
+  grid-column: 2;
+}
+
+.meter > button {
+  /* Inside the box's border */
+  margin: var(--pixel);
+  color: var(--color-heading);
+  font: 37px/1 var(--font-title);
+}
+
+.meter > button:hover {
+  background: var(--color-raised);
+}
+
+.pairOf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  padding-top: 12px;
+  color: var(--color-heading);
+  line-height: 1.2;
+}
+
+.pairOf > strong {
+  grid-column: 1 / -1;
+  margin-bottom: 8px;
+  font: 27px/1 var(--font-title);
+}
+
+.pairOf > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pairOf > span + span {
+  grid-column: 3;
+}
+
+.pairOf > b {
+  font: 27px/1 var(--font-title);
+  color: var(--color-muted);
+}
+
+.pairOf input.total {
+  width: 60px;
+  min-height: 36px;
+  background: none;
+  box-shadow: none;
+  font-size: 37px;
+}
+
+.pairOf > input.total {
+  text-decoration: none;
+}
+
+.pairOf .back {
+  right: auto;
+  left: calc(100% - 6px);
+}
+
+.pairOf input.total:is(:hover, :focus) {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.points {
+  --size: 72px;
+  --scale-of: 3px;
+  --edge: 3px;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(var(--row), minmax(0, var(--size)));
+  place-content: center;
+  gap: 4px;
+  min-height: 100px;
+  padding: 6px 12px 14px;
+}
+
+.points[data-size='large'] {
+  --scale-of: 4px;
+}
+
+.points[data-size='small'] {
+  --size: 36px;
+  --scale-of: 2px;
+  --edge: 2px;
+  gap: 3px;
+}
+
+.points span {
+  --rim: var(--color-border);
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-window-top) 55%, var(--color-sunken));
+  box-shadow: inset 0 0 0 var(--edge) var(--rim);
+  cursor: var(--cursor-hand);
+  clip-path: polygon(0 var(--edge), var(--edge) var(--edge), var(--edge) 0, calc(100% - var(--edge)) 0, calc(100% - var(--edge)) var(--edge), 100% var(--edge), 100% calc(100% - var(--edge)), calc(100% - var(--edge)) calc(100% - var(--edge)), calc(100% - var(--edge)) 100%, var(--edge) 100%, var(--edge) calc(100% - var(--edge)), 0 calc(100% - var(--edge)));
+}
+
+.points span:hover {
+  --rim: var(--color-accent);
+}
+
+.points span > i[data-size] {
+  --scale: var(--scale-of);
+  grid-area: 1 / 1;
+}
+
+.points i + i {
+  position: relative;
+  z-index: 1;
+}
+
+.points [data-on] {
+  background: var(--tile);
+}
+
+.points [data-on]:not(:hover) {
+  --rim: color-mix(in oklab, var(--tile) 55%, var(--color-heading));
+}
+
+/* The maximum's symbol, in gray, under whatever gets painted over it */
+.points i:first-child {
+  filter: grayscale(1) brightness(0.55);
+  opacity: 0.5;
+}
+
+.points [data-on] i:first-child {
+  opacity: 0.25;
+}
+
+@container (max-width: 340px) {
+  .pairOf > span {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .pairOf > span + span {
+    flex-direction: column-reverse;
+  }
+
+  .points {
+    --scale-of: 2px;
+    padding-inline: 8px;
+  }
+
+  .points[data-size='large'] {
+    --scale-of: 3px;
+  }
+
+  .points[data-size='small'] {
+    --scale-of: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .points i + i {
+    animation: land 0.2s steps(3);
+  }
+}
+
+@keyframes land {
+  from {
+    scale: 1.5;
+  }
+}
+
+/* The parts that are filled from a pop-up */
+.halves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+/* Facilidades spend PD and Complicações give it back, so it sits between their titles. */
+.traits {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+  gap: 22px 32px;
+  scroll-margin-top: 10px;
+}
+
+.traits > .budget {
+  grid-area: 1 / 1 / 2 / -1;
+  justify-self: center;
+  align-self: start;
+  z-index: 1;
+  margin-block: 10px;
+}
+
+.traits > .part {
+  grid-row: 1;
+}
+
+.traits > .facilidade {
+  grid-column: 1;
+}
+
+.traits > .complicacao {
+  grid-column: 2;
+}
+
+.traits > .part > header {
+  align-content: center;
+  min-height: 105px;
+}
+
+.traits > .part > header a {
+  margin-left: 0;
+}
+
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+  scroll-margin-top: 10px;
+}
+
+.part > header {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 20px;
+}
+
+.part > header a {
+  margin-left: auto;
+  color: var(--color-link);
+}
+
+.part[data-view='cards'] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card, 230px)), 1fr));
+}
+
+.skills {
+  --card: 300px;
+}
+
+.halves .part {
+  --card: 200px;
+}
+
+/* Room for a picture beside "Submetralhadora" and "Esmagamento" */
+.halves .part:has(.weapon, .weaponCard) {
+  --card: 245px;
+}
+
+.part > .room {
+  grid-column: 1 / -1;
+}
+
+/* Side by side, both end together */
+.halves .part {
+  grid-template-rows: auto;
+  grid-auto-rows: 1fr;
+  align-content: stretch;
+}
+
+.views {
+  --icon-margin: 0;
+  display: flex;
+}
+
+.views button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  border-bottom: var(--pixel) solid transparent;
+  opacity: 0.5;
+}
+
+.views button:hover {
+  opacity: 1;
+}
+
+.views button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  opacity: 1;
+}
+
+.room {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.place {
+  --icon-margin: 0;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 7px 12px;
+  background: var(--color-sunken);
+  box-shadow: var(--field-edge);
+  line-height: 1.2;
+  text-align: left;
+  cursor: var(--cursor-hand);
+}
+
+.open {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+
+.place:hover {
+  background: var(--color-raised);
+  box-shadow: inset 0 0 0 var(--pixel) var(--color-accent);
+}
+
+.place[data-bad] {
+  box-shadow: inset 0 0 0 var(--pixel) var(--color-bad);
+}
+
+.place[data-empty] {
+  justify-content: center;
+  gap: 8px;
+  background: none;
+  box-shadow: none;
+  outline: var(--pixel) dashed color-mix(in srgb, var(--color-border) 70%, transparent);
+  outline-offset: calc(var(--pixel) * -1);
+  color: var(--color-muted);
+}
+
+.place[data-empty]:is(:hover, :focus-visible) {
+  outline-color: var(--color-accent);
+  color: var(--color-heading);
+}
+
+.place[data-empty] b {
+  font: 27px/1 var(--font-title);
+}
+
+.place strong {
+  color: var(--color-heading);
+  font-weight: var(--text-strong, 600);
+}
+
+.explained {
+  text-decoration: underline 2px dotted color-mix(in srgb, var(--color-muted) 60%, transparent);
+  text-underline-offset: 4px;
+}
+
+.explained:hover {
+  color: var(--color-heading);
+  text-decoration-color: var(--color-accent);
+}
+
+/* One thing per line: what it is, its numbers, and the start of its text */
+.entry {
+  display: grid;
+  min-height: 58px;
+}
+
+.veste {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.item {
+  grid-template-columns: auto minmax(0, 210px) 150px minmax(0, 1fr);
+}
+
+.trait {
+  grid-template-columns: 34px minmax(0, 170px) minmax(0, 1fr);
+}
+
+.skill {
+  grid-template-columns: auto minmax(0, 210px) 140px 150px minmax(0, 1fr);
+}
+
+/* One thing per card, with all of its text */
+.card {
+  container: card / inline-size;
+  --icon-margin: -4px 1px;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 12px;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cardHead > div {
+  --icon-margin: -4px 0 -4px 4px;
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cardHead strong {
+  font: 27px/1.05 var(--font-title);
+}
+
+.cardHead .facts {
+  gap: 4px 14px;
+}
+
+.cardHead .kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.cardText {
+  display: grid;
+  gap: 8px;
+  color: var(--color-txt);
+  line-height: 1.5;
+}
+
+.weapon {
+  display: grid;
+  align-content: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 3px 12px;
+}
+
+.weapon > .open + * {
+  grid-row: 1 / span 3;
+}
+
+.weapon > strong {
+  grid-area: 1 / 2;
+}
+
+.weapon .hit {
+  grid-area: 1 / 3;
+  justify-self: end;
+  color: var(--color-heading);
+  font: 27px/1 var(--font-title);
+}
+
+.weapon > small {
+  grid-area: 2 / 2;
+}
+
+.weapon > .kinds {
+  grid-area: 2 / 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 2px 12px;
+}
+
+.kinds span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.weapon > .crit {
+  grid-area: 3 / 2 / auto / -1;
+}
+
+.cell {
+  --icon-margin: -4px 0 -4px 4px;
+  color: var(--color-heading);
+  white-space: nowrap;
+}
+
+.effect {
+  overflow: hidden;
+  color: var(--color-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.effect :not(i) {
+  display: inline;
+  white-space: nowrap;
+}
+
+.effect br {
+  display: none;
+}
+
+.misc {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+
+.misc li {
+  display: flex;
+  align-items: center;
+  background: var(--color-sunken);
+  box-shadow: var(--field-edge);
+}
+
+.misc .written {
+  flex: 1;
+  min-height: 46px;
+  padding: 11px 12px;
+  background: none;
+  color: var(--color-txt);
+  resize: none;
+  field-sizing: content;
+}
+
+.misc .close {
+  flex: none;
+  margin: 0;
+  font-size: 27px;
+}
+
+.pd {
+  flex: none;
+  min-width: 34px;
+  color: var(--color-muted);
+  font: 27px/1 var(--font-title);
+  text-align: center;
+}
+
+[data-kind='facilidade'] {
+  --kind: var(--color-good);
+}
+
+[data-kind='complicacao'] {
+  --kind: var(--color-bad);
+}
+
+.pd[data-kind] {
+  color: var(--kind);
+}
+
+/* The sheet saves by itself, so what's always at hand is the way back */
+.saved {
+  position: fixed;
+  z-index: 20;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 4px 14px;
+  color: var(--color-muted);
+}
+
+.saved button {
+  min-height: 36px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-link);
+}
+
+.saved button:hover {
+  color: var(--color-heading);
+}
+
+.saved > span {
+  --icon-margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.missing ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin-top: 8px;
+  list-style: none;
+}
+
+/* Keywords keep the color of the text around them */
+.cardText button,
+.simple p button,
+.effect button {
+  color: inherit;
+}
+
+/* The list of characters */
+.cast {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: 18px;
+}
+
+.character {
+  position: relative;
+  display: grid;
+  background: var(--color-sunken);
+  box-shadow: var(--field-edge);
+}
+
+.character:hover {
+  background: var(--color-raised);
+  box-shadow: inset 0 0 0 var(--pixel) var(--color-accent);
+}
+
+.character a {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  color: var(--color-muted);
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.character strong {
+  margin-top: 6px;
+  color: var(--color-heading);
+  font: 27px/1.05 var(--font-title);
+}
+
+.character .close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.character .empty i {
+  scale: 2;
+  image-rendering: pixelated;
+}
+
+.newCharacter {
+  min-height: 220px;
+}
+
+/* The pop-up */
+:global(html[data-popup]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.veil {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  max-width: none;
+  padding: 16px;
+  background: var(--color-backdrop);
+}
+
+.popup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(1120px, 100%);
+  height: min(720px, 100%);
+  outline: 0;
+}
+
+.popup > header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.close {
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  color: var(--color-muted);
+  font: 37px/1 var(--font-title);
+}
+
+.close:hover {
+  color: var(--color-heading);
+}
+
+.popup > .search {
+  flex: none;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+}
+
+.search {
+  position: relative;
+  flex: 1 1 180px;
+}
+
+.search > i {
+  position: absolute;
+  left: 12px;
+  top: 11px;
+}
+
+.search .input {
+  padding-left: 46px;
+}
+
+.select {
+  position: relative;
+  flex: 0 1 230px;
+}
+
+.select > i {
+  position: absolute;
+  right: 10px;
+  top: 11px;
+  pointer-events: none;
+}
+
+select.input {
+  appearance: none;
+  padding-right: 40px;
+  cursor: var(--cursor-hand);
+}
+
+select.input option {
+  background: var(--color-sunken);
+}
+
+.pair {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(260px, 4fr) minmax(0, 6fr);
+  gap: 20px;
+}
+
+.pair.wide {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.treeBox {
+  min-width: 0;
+  min-height: 0;
+}
+
+.treeBox > div {
+  height: 100%;
+}
+
+.list,
+.shown {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.list {
+  display: grid;
+  align-content: start;
+  box-shadow: var(--field-edge);
+  padding: 6px;
+}
+
+.shown {
+  align-content: start;
+  padding: 4px;
+}
+
+.list > p {
+  padding: 12px;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 58px;
+  padding: 7px 12px;
+  text-align: left;
+}
+
+.line:hover {
+  background: var(--color-raised);
+}
+
+.line[aria-selected='true'] {
+  background: var(--color-sunken);
+  box-shadow: inset var(--pixel) 0 0 var(--color-accent);
+}
+
+.line[data-off] :is(.lineName, .lineName ~ *) {
+  opacity: 0.75;
+}
+
+.locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-muted);
+}
+
+.lineName small {
+  display: block;
+  margin-top: 3px;
+  color: var(--color-muted);
+}
+
+.lineName {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-heading);
+  line-height: 1.2;
+}
+
+.line[data-has] .lineName {
+  color: var(--color-good);
+}
+
+.lineCost {
+  --icon-margin: -4px 0 -4px 4px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.simple {
+  display: grid;
+  gap: 16px;
+}
+
+.simple p {
+  max-width: 60ch;
+}
+
+.detailHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+.detailHead h2 {
+  flex: 1 1 120px;
+}
+
+.facts {
+  --icon-margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  color: var(--color-heading);
+}
+
+.facts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.facts b {
+  font: 27px/1 var(--font-title);
+}
+
+.needs {
+  color: var(--color-bad);
+}
+
+/* A thing's facts: what each one is, then the fact */
+.lines {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px 22px;
+  align-items: baseline;
+  margin: 0;
+}
+
+.lines dt {
+  color: var(--color-muted);
+}
+
+.lines dd {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  color: var(--color-heading);
+}
+
+.lines dd p {
+  color: var(--color-txt);
+}
+
+.lines .deals {
+  --icon-margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.deals b {
+  font: 27px/1 var(--font-title);
+}
+
+.deals span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.deals .kind {
+  padding: 4px 10px;
+  background: var(--color-sunken);
+  box-shadow: inset 0 0 0 2px var(--color-border);
+}
+
+.crit {
+  --icon-margin: 0;
+  color: var(--color-accent);
+}
+
+.lines .crit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.place .crit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.names button {
+  --icon-margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0;
+  border-bottom: 2px dotted var(--color-muted);
+  color: var(--color-accent);
+}
+
+.names button[aria-expanded='true'] {
+  border-bottom-style: solid;
+  color: var(--color-heading);
+}
+
+.scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.scale button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 14px;
+  background: var(--color-sunken);
+  box-shadow: var(--field-edge);
+  color: var(--color-heading);
+}
+
+.scale button b {
+  color: var(--kind);
+  font: 27px/1 var(--font-title);
+}
+
+.scale button[aria-checked='true'] {
+  box-shadow: inset 0 0 0 var(--pixel) var(--color-accent);
+}
+
+@media (max-width: 1180px) {
+  .skill {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .skill .cell ~ * {
+    display: none;
+  }
+}
+
+/* No room beside the medals: − and + go in their cut corners */
+@media (min-width: 961px) and (max-width: 1250px) {
+  .step {
+    top: calc(var(--medal) - 50px);
+    width: 30px;
+  }
+
+  .step.less {
+    right: calc(50% + 32px);
+  }
+
+  .step.more {
+    left: calc(50% + 32px);
+  }
+}
+
+/* Too narrow for a row: one per line, still in order */
+@media (max-width: 960px) {
+  .attributes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .attributes > .budget {
+    margin-bottom: 14px;
+  }
+
+  .stash {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .attribute {
+    grid-area: auto;
+  }
+
+  .attribute {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 6px 10px;
+    background: var(--color-sunken);
+  }
+
+  .medal {
+    display: contents;
+  }
+
+  .medal > i {
+    order: 0;
+  }
+
+  .attributeName {
+    order: 1;
+    flex: 1;
+  }
+
+  .next {
+    order: 2;
+    white-space: nowrap;
+  }
+
+  .step {
+    position: static;
+    width: 44px;
+    margin: 3px;
+  }
+
+  .step.less {
+    order: 3;
+  }
+
+  .medal > :is(.totalField, output) {
+    order: 4;
+  }
+
+  .medal :is(input.total, output) {
+    width: 52px;
+    min-height: 44px;
+    font-size: 37px;
+  }
+
+  .step.more {
+    order: 5;
+  }
+
+  .attribute[data-held] {
+    box-shadow: inset 0 0 0 var(--pixel) var(--color-accent);
+  }
+
+  .meters {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .meter[data-of='MANA'] {
+    grid-column: auto;
+  }
+
+  .halves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding: 0 14px 80px;
+  }
+
+  .saved {
+    right: 8px;
+    bottom: 44px;
+  }
+
+  .veil {
+    padding: 6px;
+  }
+
+  .window {
+    padding: 14px;
+  }
+
+  /* What the next point costs goes under the name */
+  .attributeName {
+    justify-self: start;
+  }
+
+  .next {
+    justify-self: start;
+  }
+
+  .lines {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .lines dd {
+    margin-bottom: 10px;
+  }
+
+  .weapon > .kinds {
+    grid-area: 3 / 2 / auto / -1;
+    justify-content: start;
+  }
+
+  .weapon > .crit {
+    grid-row: 4;
+  }
+
+  .weapon > .open + * {
+    grid-row: 1 / span 4;
+  }
+
+  .attribute {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) repeat(3, auto);
+    gap: 0 4px;
+  }
+
+  .medal > i,
+  .attribute > .step,
+  .medal > :is(.totalField, output) {
+    grid-row: 1 / span 2;
+  }
+
+  .attributeName {
+    grid-area: 1 / 2 / span 2;
+    align-self: center;
+  }
+
+  .attribute:has(.next) .attributeName {
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .next {
+    grid-area: 2 / 2;
+  }
+
+  .step.less {
+    grid-column: 3;
+  }
+
+  .medal > :is(.totalField, output) {
+    grid-column: 4;
+  }
+
+  .step.more {
+    grid-column: 5;
+  }
+
+  .room {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The start of a text goes under its name */
+  .item,
+  .trait {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .item > .effect,
+  .trait > .effect {
+    grid-column: 2 / -1;
+  }
+
+  .item > .open + *,
+  .trait > .open + * {
+    grid-row: 1 / span 2;
+  }
+
+  .popup {
+    padding: 12px;
+  }
+
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 4fr) minmax(0, 5fr);
+    gap: 12px;
+  }
+}
+
+/* The person's details need the room between the picture and the story */
+@media (max-width: 1000px) {
+  .person .facts:not(:has(> :nth-child(2):last-child)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .person .facts:has(> :nth-child(5)) > label {
+    grid-column: span 2;
+  }
+
+  .person .facts:has(> :nth-child(5)) > :nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+
+  .name {
+    font-size: 48px;
+  }
+
+  .epithet {
+    font-size: 20px;
+  }
+}
+
+/* One list above the other, with PD in the first one's title row */
+@media (max-width: 1180px) {
+  .traits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .traits > .complicacao {
+    grid-area: 2 / 1;
+  }
+
+  .traits > .complicacao > header {
+    min-height: 0;
+  }
+
+  .traits > .part > header a {
+    margin-left: auto;
+  }
+}
+
+/* No room for PD between a title and its link */
+@media (max-width: 860px) {
+  .traits > .part {
+    grid-row: auto;
+  }
+
+  .traits > .part > header {
+    min-height: 0;
+  }
+}
+
+/* A narrow card: a long name still fits beside its picture */
+@container card (max-width: 290px) {
+  .cardHead {
+    gap: 8px;
+  }
+
+  .cardHead strong {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 560px) {
+  .traits > .part > header a {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .traits .views {
+    margin-left: auto;
+  }
+}
+
+/* A phone has no room for three columns */
+@media (max-width: 680px) {
+  .who {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .picker {
+    width: 100%;
+    max-width: 230px;
+    justify-self: center;
+  }
+
+  .story .written {
+    min-height: 90px;
+  }
+}
+
+/* No room beside the name: the two go under it */
+@container (max-width: 430px) {
+  .title {
+    grid-template: 'name name' auto 'epithet epithet' auto 'power pace' auto / 1fr 1fr;
+    gap: 2px 28px;
+  }
+
+  .title > .ringed {
+    margin-top: 12px;
+  }
+
+  .title > [data-stat='POD'] {
+    justify-self: end;
+  }
+
+  .title > [data-stat='DES'] {
+    justify-self: start;
+  }
+}

@@ -22,7 +22,8 @@
 
 .nav {
   display: flex;
-  gap: 22px;
+  flex-wrap: wrap;
+  gap: 0 22px;
 }
 
 .nav a {
@@ -104,7 +105,7 @@
     display: none;
   }
   .nav {
-    gap: 14px;
+    gap: 0 14px;
   }
   .nav [data-icon] {
     display: none;

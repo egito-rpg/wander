@@ -21,7 +21,7 @@ const WORDS = {
   en: { per: 'per', any: 'Any' },
 } as const;
 
-const listOf = (items: string[], language: Language, type: 'conjunction' | 'disjunction') =>
+export const listOf = (items: string[], language: Language, type: 'conjunction' | 'disjunction') =>
   new Intl.ListFormat(LOCALE[language], { style: 'long', type }).format(items);
 
 const fold = (text: string) => text.toLocaleLowerCase('pt-BR');

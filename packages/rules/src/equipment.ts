@@ -41,6 +41,10 @@ export function splitNumbers(text: string, value: number | null): (string | Text
   return parts;
 }
 
+/** A text at level 1 as plain words, for where it can't be more than that. */
+export const plainNumbers = (text: string, value: number | null) =>
+  splitNumbers(text, value).map((part) => (typeof part === 'string' ? part : part.roll ?? part.amount ?? 'X')).join('');
+
 /** "1d8 × 2": the dice stay the same at any level, and their result multiplies. */
 export const rollAt = (roll: string, level: number) => (level === 1 ? roll : `${roll} × ${level}`);
 

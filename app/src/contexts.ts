@@ -7,6 +7,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext } from 'react';
 import type { Tables } from '@wander/content';
+import type { CharacterSheet, DerivedSheet, GearSlot } from '@wander/rules';
 import type { SheetsAdapter } from './adapters/sheets/adapter.ts';
 import type { GoogleCredential } from './auth/google.ts';
 
@@ -41,5 +42,20 @@ export interface EditorDataState {
   apply: (tables: Tables) => void;
 }
 
+/** A place on the character sheet being filled. `at` is what it holds now, which the choice replaces. */
+export type Pick = { kind: 'gear'; slot: GearSlot } | { kind: 'facilidade' | 'complicacao' | 'skill'; at?: string };
+
+export interface SheetState {
+  /** The character's ID. */
+  id: string;
+  sheet: CharacterSheet;
+  /** Everything that follows from the sheet. */
+  d: DerivedSheet;
+  /** Changes a copy of the sheet, which then takes its place. */
+  set: (edit: (sheet: CharacterSheet) => void) => void;
+  pick: (what: Pick | null) => void;
+}
+
 export const AuthContext = createContext<AuthState | null>(null);
 export const EditorDataContext = createContext<EditorDataState | null>(null);
+export const SheetContext = createContext<SheetState | null>(null);
