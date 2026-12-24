@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { newSheet } from '@wander/rules';
 import { useLanguage } from '@wander/ui';
-import { AdminsOnly, Door } from '../editor/Door.tsx';
+import { Loading } from '../camp/Loading.tsx';
+import { AdminsOnly, Trouble } from '../editor/Door.tsx';
 import door from '../editor/editor.module.css';
 import { savesDone } from './autosave.ts';
 import { Portrait } from './Portrait.tsx';
@@ -51,7 +52,7 @@ function Characters() {
   };
 
   const problem = error && <p className={door.problem} role="alert">{t('editor.error', { message: error })}</p>;
-  if (!characters) return <Door>{problem || <p>{t('characters.loading')}</p>}{problem && <button type="button" className={door.primary} onClick={load}>{t('editor.retry')}</button>}</Door>;
+  if (!characters) return error ? <Trouble message={error} onRetry={load} /> : <Loading />;
   return (
     <main className={styles.page}>
       <section className={`${styles.window} ${styles.part}`}>

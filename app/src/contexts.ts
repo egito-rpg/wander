@@ -56,6 +56,8 @@ export interface SheetState {
   pick: (what: Pick | null) => void;
 }
 
+/** Tells the camp that the page is loading, or that it's done (camp/Loading.tsx). */
+export const LoadingContext = createContext<(loading: boolean) => void>(() => {});
 export const AuthContext = createContext<AuthState | null>(null);
 export const EditorDataContext = createContext<EditorDataState | null>(null);
 export const SheetContext = createContext<SheetState | null>(null);

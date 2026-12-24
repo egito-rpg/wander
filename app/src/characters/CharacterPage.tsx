@@ -4,9 +4,10 @@ import { Link, useBlocker, useParams } from 'react-router';
 import { deriveSheet, type CharacterSheet } from '@wander/rules';
 import { Icon, useContent, useLanguage } from '@wander/ui';
 import { SheetContext, type Pick } from '../contexts.ts';
-import { AdminsOnly, Door, WithContent } from '../editor/Door.tsx';
+import { Loading } from '../camp/Loading.tsx';
+import { TitleScreen } from '../camp/TitleScreen.tsx';
+import { AdminsOnly, Trouble, WithContent } from '../editor/Door.tsx';
 import { EditorDataProvider } from '../editor/EditorData.tsx';
-import door from '../editor/editor.module.css';
 import { createAutosave, savesDone, type SaveState } from './autosave.ts';
 import { changed, start, undone } from './history.ts';
 import { PdNews } from './numbers.tsx';
@@ -129,9 +130,9 @@ function Character({ id }: { id: string }) {
   const reload = () => { setCharacter(undefined); setError(null); setAsked(asked + 1); };
 
   if (character) return <OpenSheet key={asked} character={character} onReload={reload} />;
-  if (error) return <Door><p className={door.problem}>{t('editor.error', { message: error })}</p><button type="button" className={door.primary} onClick={reload}>{t('editor.retry')}</button></Door>;
-  if (character === null) return <Door><p>{t('characters.missing')}</p><Link to="/characters">{t('characters.back')}</Link></Door>;
-  return <Door><p>{t('characters.loading')}</p></Door>;
+  if (error) return <Trouble message={error} onRetry={reload} />;
+  if (character === null) return <TitleScreen icon="mask" title={t('nav.characters')} text={t('characters.missing')}><Link to="/characters">{t('characters.back')}</Link></TitleScreen>;
+  return <Loading />;
 }
 
 export function CharacterPage() {

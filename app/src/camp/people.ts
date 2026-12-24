@@ -4,6 +4,7 @@ import { FLOOR, scale, wave, type Painter } from './painter.ts';
 import { axe } from './props.ts';
 import type { Person } from './roll.ts';
 import { HATS, LEGS, SIT, STAND } from './sprites.ts';
+import { TENT } from './traveler.ts';
 
 export function drawPerson(painter: Painter, p: Person, t: number) {
   const { dusk, dot, palette, clear, set, box, line, stamp, place } = painter;
@@ -224,17 +225,26 @@ export function drawPerson(painter: Painter, p: Person, t: number) {
     dir = lap < 50 ? 1 : -1;
     step = lap < 40 || (lap >= 50 && lap < 90) ? 1 + (Math.floor(k / 3) % 2) : 0;
   }
+  // The feet follow the ground, so they stop with it.
+  if (p.act === 'travel' && at < TENT) step = 1 + (Math.floor(at / 4) % 2);
   const y = -21,
     bob = step === 2 ? -1 : 0;
+  if (p.act === 'travel') {
+    // a backpack with a blanket rolled on top
+    box(x - 3, y + 7 + bob, 4, 7, 0x8c5c38);
+    box(x - 3, y + 10 + bob, 4, 1, 0x6c4028);
+    box(x - 4, y + 4 + bob, 5, 3, c.t!);
+    box(x - 4, y + 6 + bob, 5, 1, scale(c.t!, 0.75));
+  }
   stamp(LEGS[step]!, x, y + 14, c);
   stamp(STAND.slice(5), x, y + 5 + bob, c);
   stamp(STAND.slice(0, 5), x, y + bob, face);
   head(x + 2, y + bob);
-  if (p.act === 'patrol') {
+  if (p.act === 'patrol' || p.act === 'travel') {
     arm(x + 5, y + 7 + bob, x + 8, y + 9 + bob);
     box(x + 9, y + 11 + bob, 3, 4, 0x4c4048);
     box(x + 10, y + 12 + bob, 1, 2, 0xffe08a, true);
-    line(x + 2, y + 13 + bob, x - 1, y + 19 + bob, steel);
+    if (p.act === 'patrol') line(x + 2, y + 13 + bob, x - 1, y + 19 + bob, steel);
   }
   const swing = (deg: number, reach: number, length: number, tool: (hx: number, hy: number, tx: number, ty: number) => void) => {
     const u = (deg * Math.PI) / 180,

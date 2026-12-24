@@ -28,5 +28,6 @@
 }
 
 .window p {
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }

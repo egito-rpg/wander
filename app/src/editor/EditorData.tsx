@@ -16,6 +16,7 @@ import type { Tables } from '@wander/content';
 import type { SheetsAdapter } from '../adapters/sheets/adapter.ts';
 import { finishConnecting, NotConnected } from '../adapters/sheets/connection.ts';
 import { sheetsAdapter } from '../adapters/sheets/session.ts';
+import { Loading } from '../camp/Loading.tsx';
 import { EditorDataContext } from '../contexts.ts';
 import { offlineAdapter } from './offline.ts';
 
@@ -69,7 +70,7 @@ export function EditorDataProvider({ children }: { children: ReactNode }) {
     () => (adapter ? { adapter, tables, connected, error, reload, refresh, apply } : null),
     [adapter, tables, connected, error, reload, refresh, apply],
   );
-  if (!value) return error ? <p role="alert">{error}</p> : null;
+  if (!value) return error ? <p role="alert">{error}</p> : <Loading />;
   return <EditorDataContext.Provider value={value}>{children}</EditorDataContext.Provider>;
 }
 

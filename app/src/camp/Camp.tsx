@@ -9,7 +9,10 @@ import { useLanguage, useTheme } from '@wander/ui';
 import { sceneFor } from './backgrounds.ts';
 import { playCamp } from './play.ts';
 import { rollCamp, type Camp } from './roll.ts';
+import { LoadingContext } from '../contexts.ts';
+import { LoadingScreen } from './Loading.tsx';
 import { lessMotion, scrollToContent } from './scroll.ts';
+import { leaveBehind, setOut } from './traveler.ts';
 import styles from './Camp.module.css';
 
 /** The place and season of the last visit, so two in a row are never the same. */
@@ -37,13 +40,20 @@ function useCamp(): Camp {
   return camp;
 }
 
-function Scene({ camp }: { camp: Camp }) {
+function Scene({ camp, loading }: { camp: Camp; loading: boolean }) {
   const { theme } = useTheme();
   const canvas = useRef<HTMLCanvasElement>(null);
   // One clock per visit, so changing the theme changes the light and nothing starts over.
-  const clock = useRef({ tick: FIRST_TICK });
+  const clock = useRef({ tick: FIRST_TICK, traveler: { x: null, followed: false } });
   const time = theme === 'dark' ? 'dusk' : 'day';
   useEffect(() => playCamp(canvas.current!, camp, time, lessMotion(), clock.current), [camp, time]);
+
+  useLayoutEffect(() => {
+    if (!loading || lessMotion()) return;
+    const picture = canvas.current!, { traveler } = clock.current;
+    setOut(picture, traveler);
+    return () => leaveBehind(picture, traveler);
+  }, [loading]);
 
   // The page goes on with the scene's ground below it, and with its sky above it.
   useLayoutEffect(() => {
@@ -66,18 +76,22 @@ export function CampPage({ bar, children }: { bar: ReactNode; children: ReactNod
   const camp = useCamp();
   const { pathname } = useLocation();
   const arrival = useNavigationType();
+  const [loading, setLoading] = useState(false);
   // A link to another page starts at its content. Opening the site starts at the big camp.
   useEffect(() => {
-    if (arrival === 'PUSH') scrollToContent();
-  }, [arrival, pathname]);
+    if (arrival === 'PUSH' && !loading) scrollToContent();
+  }, [arrival, pathname, loading]);
   return (
     <div className={styles.world} data-page={pathname.slice(1)}>
       <div className={styles.hero} data-camp>
-        <div className={styles.scene}><Scene camp={camp} /></div>
+        <div className={styles.scene}><Scene camp={camp} loading={loading} /></div>
         {bar}
         <button type="button" className={styles.down} aria-label={t('camp.down')} onClick={scrollToContent} />
       </div>
-      <div className={styles.content}>{children}</div>
+      <div className={styles.content}>
+        <LoadingContext value={setLoading}>{children}</LoadingContext>
+        {loading && <LoadingScreen />}
+      </div>
     </div>
   );
 }

@@ -1,7 +1,6 @@
 /* --- shapes shared by many parts ---------------------------------------------------- */
 
 /* A window. */
-.door,
 .toolbar,
 .listPane,
 .formPane,
@@ -91,18 +90,6 @@
 }
 
 /* --- page and toolbar -------------------------------------------------------------- */
-
-.door {
-  display: grid;
-  gap: 12px;
-  justify-items: start;
-  max-width: 640px;
-  padding: 20px;
-}
-
-.door > * {
-  margin: 0;
-}
 
 .workspace {
   /* How tall the toolbar is: Workspace measures it. The rest of the page stands around it. */

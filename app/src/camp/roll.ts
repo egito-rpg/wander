@@ -27,7 +27,7 @@ const LOOKS: { name: string; hat: string; extra?: string; cloth: number[]; trim:
 ];
 const SKIN = [0xf0c49c, 0xd89c70, 0xa86c48, 0x7c4c34],
   HAIR = [0x3c2c28, 0x7c4c2c, 0xc88c40, 0xb0502c, 0xd8d0c8, 0x24243c];
-export type Person = { x: number; dir: 1 | -1; act: Sit | Stand; sits: boolean; hat: string; extra?: string; colors: Colors; shift: number };
+export type Person = { x: number; dir: 1 | -1; act: Sit | Stand | 'travel'; sits: boolean; hat: string; extra?: string; colors: Colors; shift: number };
 export type Animal = { kind: string; x: number; y: number; dir: 1 | -1; color: number; shift: number; hops?: boolean };
 export type Flyer = { kind: 'birds' | 'geese' | 'hawk' | 'bats' | 'owl'; y: number; dir: 1 | -1; speed: number; start: number; n: number };
 export type Camp = {
@@ -38,6 +38,8 @@ export type Camp = {
   fog: boolean;
   eye: boolean;
   people: Person[];
+  /** Only shows up when a page takes a while to load (traveler.ts). */
+  traveler: Person;
   animals: Animal[];
   flyers: Record<Time, Flyer[]>;
 };
@@ -58,7 +60,7 @@ export function rollCamp(last: string | null, seed = Math.floor(Math.random() * 
   const looks = [...LOOKS],
     sits: Sit[] = [...SITTING],
     stands: Stand[] = STANDING.filter((s) => s !== 'stargaze' || place === 'mountain');
-  const person = (x: number, dir: 1 | -1, act: Sit | Stand, seated: boolean): Person => {
+  const person = (x: number, dir: 1 | -1, act: Person['act'], seated: boolean): Person => {
     const look = take(looks),
       cloth = pick(look.cloth),
       hair = look.name === 'wizard' ? 0xd8d0c8 : pick(HAIR);
@@ -128,6 +130,7 @@ export function rollCamp(last: string | null, seed = Math.floor(Math.random() * 
         ];
   const dusk = place === 'cave' ? [flyer('bats', 4), flyer('bats', 3)] : [flyer('bats', 2 + Math.floor(r() * 3)), ...(r() < 0.6 ? [flyer('owl', 1)] : [])];
   const fog = r() < RARE,
-    eye = r() < RARE;
-  return { place, season, seed, prop, fog, eye, people, animals, flyers: { day, dusk } };
+    eye = r() < RARE,
+    traveler = person(0, 1, 'travel', false);
+  return { place, season, seed, prop, fog, eye, people, traveler, animals, flyers: { day, dusk } };
 }

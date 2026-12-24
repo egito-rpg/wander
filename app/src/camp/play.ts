@@ -11,12 +11,13 @@ import { createPainter, FIRE, FLOOR, HEIGHT, randomFrom, scale, WIDTH, type Time
 import { drawPerson } from './people.ts';
 import { PROPS, PROP_X } from './props.ts';
 import type { Camp } from './roll.ts';
+import { aim, TENT, type Traveler } from './traveler.ts';
 import { createWeather } from './weather.ts';
 
 const MOONS = { cave: { x: 636, y: 89, r: 6 }, forest: { x: 576, y: 87, r: 9 }, mountain: { x: 555, y: 83, r: 9 } };
 
 /** Draws the camp until the returned function is called. `still` draws one frame, for people who ask for less motion. `clock` belongs to the camp and goes on from where it was. */
-export function playCamp(canvas: HTMLCanvasElement, camp: Camp, time: Time, still: boolean, clock: { tick: number }): () => void {
+export function playCamp(canvas: HTMLCanvasElement, camp: Camp, time: Time, still: boolean, clock: { tick: number; traveler: Traveler }): () => void {
   const scene = sceneFor(camp, time),
     dusk = time === 'dusk',
     cave = camp.place === 'cave',
@@ -30,6 +31,7 @@ export function playCamp(canvas: HTMLCanvasElement, camp: Camp, time: Time, stil
   const random = randomFrom(camp.seed ^ 77);
   const fog = camp.fog ? { ...fogLayers(HEIGHT, time, cave, random), glow: fogGlow(56, dusk ? 0.42 : 0.2) } : null;
   const drawFire = createFire(painter, random),
+    lantern = dusk || cave ? fogGlow(20, dusk ? 0.3 : 0.16) : null,
     drawWeather = createWeather(painter, camp, moon, scene.skyline, random);
   const looks = camp.people.map((p) => p.x - moon.x);
   let moonSeen: Moon | undefined;
@@ -44,10 +46,16 @@ export function playCamp(canvas: HTMLCanvasElement, camp: Camp, time: Time, stil
     painter.place(PROP_X, FLOOR, 1, camp.season === 'winter' && !cave);
   };
 
+  const drawTraveler = (x: number, t: number) => {
+    if (lantern) ctx.drawImage(lantern, x - 13, FLOOR - 27);
+    drawPerson(painter, { ...camp.traveler, x }, t);
+  };
+
   let timer = 0,
-    seen = true;
+    seen = true,
+    beat = false;
   const draw = () => {
-    const { tick } = clock;
+    const { tick, traveler } = clock;
     ctx.drawImage(back, 0, 0);
     if (dusk && camp.eye) drawEye(painter.dot, (moonSeen ??= visibleMoon(back, moon.x, moon.y, moon.r)), tick, looks, camp.seed);
     for (const f of camp.flyers[time]) drawFlyer(painter, f, tick);
@@ -57,6 +65,7 @@ export function playCamp(canvas: HTMLCanvasElement, camp: Camp, time: Time, stil
     }
     drawProp(tick);
     for (const a of camp.animals) drawAnimal(painter, a, tick);
+    if (traveler.x !== null) drawTraveler(traveler.x, tick);
     for (const p of camp.people) drawPerson(painter, p, tick);
     drawFire(tick);
     drawWeather(tick);
@@ -71,9 +80,18 @@ export function playCamp(canvas: HTMLCanvasElement, camp: Camp, time: Time, stil
     if (!still)
       timer = window.setInterval(() => {
         if (!seen || document.hidden) return;
-        clock.tick++;
+        // Everything moves on every second beat, and the traveler on every one, since the whole picture moves with them.
+        beat = !beat;
+        const { traveler } = clock,
+          walking = traveler.x !== null && traveler.x < TENT;
+        if (beat) clock.tick++;
+        else if (!walking) return;
+        if (walking) {
+          traveler.x!++;
+          aim(canvas, traveler);
+        }
         draw();
-      }, 100);
+      }, 50);
   };
   back.src = scene.image;
   return () => {

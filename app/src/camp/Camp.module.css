@@ -60,6 +60,14 @@
   width: calc(960 * var(--scale));
   height: calc(160 * var(--scale));
   image-rendering: pixelated;
+  translate: 0;
+  transition: translate 1.4s ease-in-out;
+}
+
+/* While a page loads, the camera keeps the traveler (traveler.ts) in the middle. After it, it glides on to the camp. */
+.canvas[data-following] {
+  translate: calc(50vw - var(--camp-left) - var(--camp-traveler) * var(--scale));
+  transition: none;
 }
 
 /* The hand under the fire that points down to the content. */
