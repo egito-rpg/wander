@@ -10,6 +10,7 @@ import type { Tables } from '@wander/content';
 import type { CharacterSheet, DerivedSheet, GearSlot } from '@wander/rules';
 import type { SheetsAdapter } from './adapters/sheets/adapter.ts';
 import type { GoogleCredential } from './auth/google.ts';
+import type { Stage } from './camp/play.ts';
 
 export interface Profile {
   display_name: string;
@@ -56,8 +57,8 @@ export interface SheetState {
   pick: (what: Pick | null) => void;
 }
 
-/** Tells the camp that the page is loading, or that it's done (camp/Loading.tsx). */
-export const LoadingContext = createContext<(loading: boolean) => void>(() => {});
+/** Changes what happens at the camp over the page (camp/useStage.ts). */
+export const StageContext = createContext<(stage: Stage) => void>(() => {});
 export const AuthContext = createContext<AuthState | null>(null);
 export const EditorDataContext = createContext<EditorDataState | null>(null);
 export const SheetContext = createContext<SheetState | null>(null);

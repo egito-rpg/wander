@@ -3,10 +3,39 @@ import { chopPose } from './chop.ts';
 import { FLOOR, scale, wave, type Painter } from './painter.ts';
 import { axe } from './props.ts';
 import type { Person } from './roll.ts';
-import { HATS, LEGS, SIT, STAND } from './sprites.ts';
-import { TENT } from './traveler.ts';
+import { BACK, HATS, KNEELING, LEGS, SIT, STAND } from './sprites.ts';
 
-export function drawPerson(painter: Painter, p: Person, t: number) {
+const PACK = 0x8c5c38,
+  PACK_DARK = 0x6c4028;
+
+/** The traveler seen from behind, with the backpack. `step` is 0 standing, else the foot that's up. */
+export function drawFromBehind({ palette, clear, box, stamp, place }: Painter, p: Person, at: number, floor: number, step: number) {
+  const c = palette(p.colors),
+    x = -5,
+    y = -21;
+  clear();
+  for (const foot of [1, 2] as const) {
+    const up = step === foot ? 1 : 0,
+      left = foot === 1 ? x + 2 : x + 6;
+    box(left, y + 14, 2, 5 - up, c.p!);
+    box(left, y + 19 - up, 2, 2, c.b!);
+  }
+  // A hood or a helmet covers the whole head from here. The other hats look the same from both sides.
+  const cover = { hood: c.c, helmet: c.m }[p.hat];
+  stamp(BACK, x, y, cover === undefined ? c : { ...c, h: cover });
+  const hat = cover === undefined && HATS[p.hat];
+  if (hat) stamp(hat.rows, x + 2 + hat.at[0], y + hat.at[1], c);
+  box(x + 2, y + 7, 6, 7, PACK);
+  box(x + 2, y + 10, 6, 1, PACK_DARK);
+  box(x + 1, y + 5, 8, 3, c.t!);
+  box(x + 1, y + 7, 8, 1, scale(c.t!, 0.75));
+  place(at, floor, 1);
+}
+
+/** How the traveler moves: which legs, how far off the ground, and what the body does. */
+export type Pose = { step: number; up: number; body: 'stands' | 'ducks' | 'kneels' };
+
+export function drawPerson(painter: Painter, p: Person, t: number, pose: Pose = { step: 0, up: 0, body: 'stands' }) {
   const { dusk, dot, palette, clear, set, box, line, stamp, place } = painter;
   const c = palette(p.colors),
     k = t + p.shift,
@@ -225,22 +254,30 @@ export function drawPerson(painter: Painter, p: Person, t: number) {
     dir = lap < 50 ? 1 : -1;
     step = lap < 40 || (lap >= 50 && lap < 90) ? 1 + (Math.floor(k / 3) % 2) : 0;
   }
-  // The feet follow the ground, so they stop with it.
-  if (p.act === 'travel' && at < TENT) step = 1 + (Math.floor(at / 4) % 2);
-  const y = -21,
-    bob = step === 2 ? -1 : 0;
+  const low = { stands: 0, ducks: 5, kneels: 4 }[pose.body],
+    kneels = pose.body === 'kneels';
+  if (p.act === 'travel') step = pose.step;
+  // Someone on their knees hangs their head, and breathes.
+  const nod = kneels ? (wave(k, 4) > 0 ? 2 : 1) : low ? 2 : 0;
+  const y = -21 + low,
+    bob = step === 2 && !low ? -1 : 0;
   if (p.act === 'travel') {
     // a backpack with a blanket rolled on top
-    box(x - 3, y + 7 + bob, 4, 7, 0x8c5c38);
-    box(x - 3, y + 10 + bob, 4, 1, 0x6c4028);
+    box(x - 3, y + 7 + bob, 4, 7, PACK);
+    box(x - 3, y + 10 + bob, 4, 1, PACK_DARK);
     box(x - 4, y + 4 + bob, 5, 3, c.t!);
     box(x - 4, y + 6 + bob, 5, 1, scale(c.t!, 0.75));
   }
-  stamp(LEGS[step]!, x, y + 14, c);
+  stamp(kneels ? KNEELING : LEGS[step]!.slice(low), x, y + 14, c);
   stamp(STAND.slice(5), x, y + 5 + bob, c);
-  stamp(STAND.slice(0, 5), x, y + bob, face);
-  head(x + 2, y + bob);
-  if (p.act === 'patrol' || p.act === 'travel') {
+  stamp(STAND.slice(0, 5), x + (low ? 1 : 0), y + bob + nod, face);
+  head(x + 2 + (low ? 1 : 0), y + bob + nod);
+  if (kneels) {
+    // the lantern stands on the ground, and the hands rest on the knee
+    arm(x + 5, y + 7, x + 7, y + 12);
+    box(x + 12, -5, 3, 5, 0x4c4048);
+    box(x + 13, -4, 1, 3, 0xffe08a, true);
+  } else if (p.act === 'patrol' || p.act === 'travel') {
     arm(x + 5, y + 7 + bob, x + 8, y + 9 + bob);
     box(x + 9, y + 11 + bob, 3, 4, 0x4c4048);
     box(x + 10, y + 12 + bob, 1, 2, 0xffe08a, true);
@@ -330,7 +367,7 @@ export function drawPerson(painter: Painter, p: Person, t: number) {
     box(x + 18, y - 1, 3, 3, 0xe8c878);
     arm(x + 5, y + 7, x + 9, y + 8);
   }
-  place(at, FLOOR, dir);
+  place(at, FLOOR - pose.up, dir);
   const wx = (n: number) => at + dir * n;
   if (p.act === 'magic')
     for (let i = 0; i < 5; i++) {

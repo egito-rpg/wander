@@ -33,7 +33,7 @@ export function axe(box: Pen['box'], x: number, y: number, deg: number, length: 
       if (out > -1.6 && out < 5 && along <= 1.2 + Math.max(0, out - 0.5) * 0.5) box(px, py, 1, 1, out > 3.6 ? 0xf0f4fa : out > 1.4 ? 0xa4aec2 : 0x7c869c);
     }
 }
-const barrel = ({ box, shade }: Pen, x: number, y: number) => {
+export const barrel = ({ box, shade }: Pen, x: number, y: number) => {
   box(x, y - 12, 9, 12, WOOD);
   box(x - 1, y - 9, 11, 6, WOOD);
   box(x + 6, y - 11, 3, 10, shade(WOOD, 0.78));
@@ -41,7 +41,7 @@ const barrel = ({ box, shade }: Pen, x: number, y: number) => {
   box(x - 1, y - 4, 11, 1, 0x5c6070);
   box(x + 1, y - 12, 7, 1, PALE);
 };
-const crate = ({ box, line }: Pen, x: number, y: number, s: number) => {
+export const crate = ({ box, line }: Pen, x: number, y: number, s: number) => {
   box(x, y - s, s, s, WOOD);
   line(x + 1, y - 2, x + s - 2, y - s + 1, PALE);
   box(x, y - s, s, 1, PALE);

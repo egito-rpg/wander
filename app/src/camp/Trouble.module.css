@@ -1,0 +1,56 @@
+.screen {
+  display: grid;
+  justify-items: center;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Shows up once the traveler is on their knees. */
+.play {
+  animation: appear 0.3s steps(4) 1s backwards;
+}
+
+/* A tap meant as a jump would press these if they were there right away. */
+.late {
+  animation: appear 0.2s steps(3) 0.6s backwards;
+}
+
+@keyframes appear {
+  from { opacity: 0; visibility: hidden; }
+}
+
+.score {
+  display: grid;
+  justify-items: center;
+  padding: 10px 24px 12px;
+  background: linear-gradient(var(--color-window-top), var(--color-window-bottom));
+  box-shadow: var(--frame);
+}
+
+.score strong {
+  color: var(--color-heading);
+  font: 40px/1 var(--font-title);
+}
+
+.score p {
+  margin: 6px 0 0;
+}
+
+.touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .keys {
+    display: none;
+  }
+
+  .touch {
+    display: inline;
+  }
+}

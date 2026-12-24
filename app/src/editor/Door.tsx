@@ -11,15 +11,10 @@ import { useAuth } from '../auth/AuthProvider.tsx';
 import { GoogleButton } from '../auth/GoogleButton.tsx';
 import { Loading } from '../camp/Loading.tsx';
 import { TitleScreen } from '../camp/TitleScreen.tsx';
+import { Trouble } from '../camp/Trouble.tsx';
 import { useEditorData } from './EditorData.tsx';
 import { offlineAdapter } from './offline.ts';
 import styles from './editor.module.css';
-
-/** Something went wrong and there's nothing else to show. */
-export function Trouble({ message, onRetry }: { message: string; onRetry: () => void }) {
-  const { t } = useLanguage();
-  return <TitleScreen icon="dizzy" title={t('trouble.title')} text={message}><button type="button" className={styles.primary} onClick={onRetry}>{t('editor.retry')}</button></TitleScreen>;
-}
 
 const PAGES = {
   editor: { icon: 'quill', title: 'nav.editor', signIn: 'editor.signIn', soon: 'editor.soon' },

@@ -1,16 +1,11 @@
 /** A game's loading screen: someone walks to the camp under a small window that says it's loading. */
-import { useContext, useLayoutEffect } from 'react';
 import { useLanguage } from '@wander/ui';
-import { LoadingContext } from '../contexts.ts';
 import styles from './Loading.module.css';
+import { useStage } from './useStage.ts';
 
 /** What a page shows while it loads. The screen itself belongs to the camp (CampPage), so it goes on without a break when one wait ends and the next one starts. */
 export function Loading() {
-  const setLoading = useContext(LoadingContext);
-  useLayoutEffect(() => {
-    setLoading(true);
-    return () => setLoading(false);
-  }, [setLoading]);
+  useStage('walk');
   return null;
 }
 

@@ -18,7 +18,8 @@ export function createWeather({ dusk, cave, dot }: Painter, camp: Camp, moon: { 
     { length: camp.season === 'summer' ? 20 : camp.season === 'spring' ? 9 : 0 },
     () => [370 + random() * 420, 98 + random() * 40, random(), random()] as const,
   );
-  return (t: number) => {
+  /** What falls from the sky, over the whole picture. */
+  const flakesAt = (t: number) => {
     for (const [x0, y0, speed, z] of flakes) {
       const fall = camp.season === 'winter' ? 1.1 : 0.8,
         y = (y0 + t * speed * fall) % 150,
@@ -28,6 +29,9 @@ export function createWeather({ dusk, cave, dot }: Painter, camp: Camp, moon: { 
       const turn = camp.season !== 'winter' && Math.floor(t / 3 + z * 9) % 2;
       dot(x, y, turn ? 1 : camp.season === 'winter' ? (z > 0.8 ? 2 : 1) : 2, turn || (camp.season === 'winter' && z > 0.8) ? 2 : 1, tints[Math.floor(z * tints.length)]!);
     }
+  };
+  /** Fireflies and butterflies, around the camp. */
+  const bugsAt = (t: number) => {
     for (const [x0, y0, z, v] of bugs) {
       const x = x0 + wave(t, 7 + z * 6, v) * 16,
         y = y0 + wave(t, 4 + v * 5, z) * 7;
@@ -46,6 +50,9 @@ export function createWeather({ dusk, cave, dot }: Painter, camp: Camp, moon: { 
         } else dot(x, y - 1, 1, 2, c);
       }
     }
+  };
+  /** What only happens in one place: drops in the cave, and stars. */
+  const placesAt = (t: number) => {
     if (cave)
       for (let i = 0; i < 3; i++) {
         const age = (t + i * 23) % 70,
@@ -82,4 +89,5 @@ export function createWeather({ dusk, cave, dot }: Painter, camp: Camp, moon: { 
         }
     }
   };
+  return { flakesAt, bugsAt, placesAt };
 }

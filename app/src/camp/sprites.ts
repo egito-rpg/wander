@@ -33,6 +33,30 @@ export const STAND = [
   '.Cccccc...',
   '.CCcccc...',
 ];
+/** Someone standing with their back to us, without the legs. */
+export const BACK = [
+  '...hhhh...',
+  '..hhhhhh..',
+  '..hhhhhh..',
+  '..hhhhhh..',
+  '...hhhh...',
+  '...tttt...',
+  '.cccccccc.',
+  'CccccccccC',
+  'CccccccccC',
+  'CccccccccC',
+  '.cccccccc.',
+  '.tttttttt.',
+  '.CccccccC.',
+  '.CccccccC.',
+];
+/** Legs with one knee on the ground, and the body 4 pixels lower. */
+export const KNEELING = ['..ppppppp.', '.PPpp..pp.', 'bbPp..bbb.'];
+/** Something with wings, seen from the side, with its wings up and down. */
+export const FLYING = [
+  ['...aa......', '...aaa.....', '....aaa....', 'aa.aaaaaea.', '.aaaaaaaann', '...AAAA....'],
+  ['...........', '...........', 'aa.aaaaaea.', '.aaaaaaaann', '...AAAa....', '...aaa.....'],
+];
 export const LEGS = [
   ['..pp.pp...', '..pp.pp...', '..Pp.pp...', '..Pp.pp...', '..Pp.pp...', '..bb.bb...', '..bbb.bbb.'],
   ['...pppp...', '...pppp...', '..PP.pp...', '..PP..pp..', '.PP...pp..', '.bb...bb..', '.bbb..bbb.'],

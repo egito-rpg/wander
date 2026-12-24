@@ -60,14 +60,6 @@
   width: calc(960 * var(--scale));
   height: calc(160 * var(--scale));
   image-rendering: pixelated;
-  translate: 0;
-  transition: translate 1.4s ease-in-out;
-}
-
-/* While a page loads, the camera keeps the traveler (traveler.ts) in the middle. After it, it glides on to the camp. */
-.canvas[data-following] {
-  translate: calc(50vw - var(--camp-left) - var(--camp-traveler) * var(--scale));
-  transition: none;
 }
 
 /* The hand under the fire that points down to the content. */
@@ -148,6 +140,13 @@
   content: '';
   flex: 1000 0 0;
   max-height: calc(48 * var(--camp-scale));
+}
+
+/* The game (Trouble.tsx) shows at least 130 pixels of road, or 180 where there's room, so there's time to see what's coming. */
+.world[data-playing] {
+  --camp-scale: min(max(4px, round(up, var(--camp-big) / 146, 1px)), max(3px, round(down, 100vw / 180, 1px)));
+  touch-action: none;
+  user-select: none;
 }
 
 /* The Editor's tabs take two rows here, and both should show under the big camp. */
